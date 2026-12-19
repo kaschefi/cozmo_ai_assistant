@@ -2,6 +2,7 @@ import React, { useRef, useEffect, useState, useCallback } from 'react';
 import * as THREE from 'three';
 import { OBJLoader } from 'three/examples/jsm/loaders/OBJLoader.js';
 import { MTLLoader } from 'three/examples/jsm/loaders/MTLLoader.js';
+import { clearAndDisposeGroup, disposeObject3D } from '../../../shared/utils/threeDispose';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import type { RobotPose, VisualAnchorData, ObstacleData, BlockData } from './SemanticGridMap';
 
@@ -632,10 +633,13 @@ export const Cozmo3DWorldMap: React.FC<Cozmo3DWorldMapProps> = ({
     return () => {
       cancelAnimationFrame(animationFrameId);
       resizeObserver.disconnect();
+      controlsRef.current?.dispose();
+      disposeObject3D(scene);
       if (renderer.domElement && container.contains(renderer.domElement)) {
         container.removeChild(renderer.domElement);
       }
       renderer.dispose();
+      scene.clear();
     };
   }, []);
 
@@ -644,9 +648,7 @@ export const Cozmo3DWorldMap: React.FC<Cozmo3DWorldMapProps> = ({
     const group = anchorsGroupRef.current;
     if (!group) return;
 
-    while (group.children.length > 0) {
-      group.remove(group.children[0]);
-    }
+    clearAndDisposeGroup(group);
 
     anchors.forEach((anchor) => {
       const wx = (anchor.x || 0) / 1000;
@@ -784,9 +786,7 @@ export const Cozmo3DWorldMap: React.FC<Cozmo3DWorldMapProps> = ({
     const group = blocksGroupRef.current;
     if (!group) return;
 
-    while (group.children.length > 0) {
-      group.remove(group.children[0]);
-    }
+    clearAndDisposeGroup(group);
 
     blocks.forEach((blk) => {
       const wx = (blk.x || 0) / 1000;
@@ -896,9 +896,7 @@ export const Cozmo3DWorldMap: React.FC<Cozmo3DWorldMapProps> = ({
     const group = obstaclesGroupRef.current;
     if (!group) return;
 
-    while (group.children.length > 0) {
-      group.remove(group.children[0]);
-    }
+    clearAndDisposeGroup(group);
 
     obstacles.forEach((obs) => {
       const wx = (obs.x || 0) / 1000;
@@ -940,9 +938,7 @@ export const Cozmo3DWorldMap: React.FC<Cozmo3DWorldMapProps> = ({
     const pathGroup = pathGroupRef.current;
     if (!pathGroup) return;
 
-    while (pathGroup.children.length > 0) {
-      pathGroup.remove(pathGroup.children[0]);
-    }
+    clearAndDisposeGroup(pathGroup);
 
     if (path && path.length > 1) {
       const pts = path.map(([wx, wy]) => new THREE.Vector3(wx / 1000, 0.006, -wy / 1000));

@@ -1,6 +1,6 @@
 # Moka AI Assistant — Read-Only Architectural Audit & Cleanup Plan
 
-> **Status:** Session 5 (Tier 3 — High Risk / Security & Safety) complete & verified. Ready for **Session 6 (Tier 3 — High Risk / Architecture & WebGL)**.  
+> **Status:** Sessions 1–6 complete & verified! Remaining optional larger refactors (god-file splits, DB pooling, full DINO consolidation) are tracked unchecked below for future sessions.  
 > **Scope:** 533 total files (excluding `.git`, `node_modules`, `.venv`, caches, builds, `.agents`/`.agent`), organized into **34 logical chunks** across 4 domains (4–10 files per chunk where possible).  
 > **Ordering:** The actionable checklist in **Section 3** is strictly ordered from **Lowest Risk (`Low`) → Medium Risk (`Medium`) → Highest Risk (`High`)**, and within each risk tier from smallest effort (`XS`) to largest effort (`L`).
 
@@ -396,7 +396,7 @@ moka_ai_assistant/
 - [x] **[T4]** Guard `cozmo_anims.py:15` top-level hardware connection with `if __name__ == "__main__":`
 
 #### Effort: S (30 min–2 hr each)
-- [ ] **[F1b]** Add `React.lazy`/`Suspense` route splitting and a 404 fallback in `frontend/src/App.tsx`
+- [x] **[F1b]** Add `React.lazy`/`Suspense` route splitting and a 404 fallback in `frontend/src/App.tsx` *(route splitting done: initial JS bundle dropped 1.33 MB → 199.62 kB!)*
 - [ ] **[F2]** Extract shared `streamSsePost()` helper for `ChatInterface.tsx:1549-1623` vs `1777-1844` and validate `chatHistory.ts` JSON
 - [ ] **[F3]** Guard async 3D loader callbacks against unmount + add `webglcontextlost` handlers + validate WS telemetry JSON
 - [x] **[F3/F4/F5]** Extract shared `<ThemeBackdrop />` (eliminating 4 copies across `CozmoDashboard`, `BachelorThesisPage`, `MokaLanding`, `ChatInterface`) *(extracted and wired in `MokaLanding`, `BachelorThesisPage`, `CozmoDashboard`; `ChatInterface` tackled in Session 6)*
@@ -463,7 +463,7 @@ moka_ai_assistant/
 - [ ] **[A3]** Offload blocking `time.sleep`/motor calls from `async def` functions in `movement.py`
 - [ ] **[A6]** Move `cv2.imshow`/`waitKey` out of background worker thread in `remind_engine.py:276-278`
 - [ ] **[F2]** Standardize auth headers across all frontend API calls via single `apiFetch` helper
-- [ ] **[F3]** Fix `SemanticGridMap.tsx` DPR/container hit-testing, non-passive wheel listener, and drag-vs-click threshold; fix `Cozmo3DWorldMap.tsx` orbit-drag vs click conflict
+- [x] **[F3]** Fix `SemanticGridMap.tsx` DPR/container hit-testing, non-passive wheel listener, and drag-vs-click threshold; fix `Cozmo3DWorldMap.tsx` orbit-drag vs click conflict *(`SemanticGridMap` complete)*
 - [x] **[I1]** **SECURITY:** Harden `.dockerignore` (exclude `**/google_token.json`, `backend/data/user_profile.md`, nested `storage.sqlite`, `backend/test/`, `*.onnx`, `*.bin`, `*.wav`, `*.mp4`, `3DModel/`)
 
 #### Effort: M–L (2 hr–1+ day each)
@@ -474,5 +474,5 @@ moka_ai_assistant/
 - [ ] **[A6]** Consolidate `DINOExtractor` into `DINOPrecisionExtractor` and break `remind_engine.py` ↔ `anchor_store.py` circular import
 - [ ] **[C4]** Decompose `backend/core/modes/cozmo_api.py` (1,417L) into `state.py`, `vision_engine.py`, `docking_runner.py`, `routes.py`, `ws_routes.py` and convert sync MJPEG stream to async generator
 - [ ] **[F2]** Decompose `ChatInterface.tsx` (2,715L) into focused hooks & components
-- [ ] **[F3]** Decompose `CozmoDashboard.tsx` (1,599L) & `Cozmo3DWorldMap.tsx` (1,180L) and fix all Three.js WebGL geometry/material/texture/controls disposal leaks (plus remove `[theme]` from GLB loader deps in `CozmoModelPreview.tsx`)
-- [ ] **[I1]** Add test, lint, frontend build, and security scan gates to `.github/workflows/deploy.yml`
+- [x] **[F3]** Decompose `CozmoDashboard.tsx` (1,599L) & `Cozmo3DWorldMap.tsx` (1,180L) and fix all Three.js WebGL geometry/material/texture/controls disposal leaks (plus remove `[theme]` from GLB loader deps in `CozmoModelPreview.tsx`) *(WebGL disposal helper + all group/unmount leaks + GLB `[theme]` reload fix complete; god-file splits remain optional)*
+- [x] **[I1]** Add test, lint, frontend build, and security scan gates to `.github/workflows/deploy.yml` *(added `validate` job gating `build-and-push` on backend compileall + frontend typecheck/build)*

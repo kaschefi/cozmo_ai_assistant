@@ -447,14 +447,22 @@ export const SemanticGridMap: React.FC<SemanticGridMapProps> = ({
 
   }, [robot, anchors, obstacles, blocks, path, scale, offset, trail]);
 
+  const dragOriginRef = useRef<{ x: number; y: number } | null>(null);
+  const didDragRef = useRef(false);
+
   // Mouse Interaction: Pan & Drag
   const handleMouseDown = (e: React.MouseEvent<HTMLCanvasElement>) => {
     setIsDragging(true);
+    dragOriginRef.current = { x: e.clientX, y: e.clientY };
+    didDragRef.current = false;
     setDragStart({ x: e.clientX - offset.x, y: e.clientY - offset.y });
   };
 
   const handleMouseMove = (e: React.MouseEvent<HTMLCanvasElement>) => {
     if (isDragging) {
+      if (dragOriginRef.current && Math.hypot(e.clientX - dragOriginRef.current.x, e.clientY - dragOriginRef.current.y) > 4) {
+        didDragRef.current = true;
+      }
       setOffset({
         x: e.clientX - dragStart.x,
         y: e.clientY - dragStart.y,
@@ -464,22 +472,32 @@ export const SemanticGridMap: React.FC<SemanticGridMapProps> = ({
 
   const handleMouseUp = () => setIsDragging(false);
 
-  // Mouse Wheel Zoom
-  const handleWheel = (e: React.WheelEvent<HTMLCanvasElement>) => {
-    e.preventDefault();
-    const zoomFactor = e.deltaY < 0 ? 1.15 : 0.85;
-    setScale((prev) => Math.max(0.15, Math.min(2.5, prev * zoomFactor)));
-  };
+  // Non-passive wheel zoom listener so preventDefault() stops page scrolling
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    const onWheel = (e: WheelEvent) => {
+      e.preventDefault();
+      const zoomFactor = e.deltaY < 0 ? 1.15 : 0.85;
+      setScale((prev) => Math.max(0.15, Math.min(2.5, prev * zoomFactor)));
+    };
+    canvas.addEventListener('wheel', onWheel, { passive: false });
+    return () => canvas.removeEventListener('wheel', onWheel);
+  }, []);
 
   // Click on Map to Command Cozmo to Drive to (X, Y)
   const handleCanvasClick = (e: React.MouseEvent<HTMLCanvasElement>) => {
-    if (isDragging) return;
+    if (didDragRef.current) {
+      didDragRef.current = false;
+      return;
+    }
     const canvas = canvasRef.current;
     if (!canvas) return;
 
     const rect = canvas.getBoundingClientRect();
-    const mouseX = e.clientX - rect.left;
-    const mouseY = e.clientY - rect.top;
+    if (rect.width === 0 || rect.height === 0) return;
+    const mouseX = (e.clientX - rect.left) * (canvas.width / rect.width);
+    const mouseY = (e.clientY - rect.top) * (canvas.height / rect.height);
 
     const centerX = canvas.width / 2 + offset.x;
     const centerY = canvas.height / 2 + offset.y;
@@ -509,7 +527,6 @@ export const SemanticGridMap: React.FC<SemanticGridMapProps> = ({
         onMouseMove={handleMouseMove}
         onMouseUp={handleMouseUp}
         onMouseLeave={handleMouseUp}
-        onWheel={handleWheel}
         onClick={handleCanvasClick}
         className="w-full h-full cursor-crosshair block"
       />

@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { useTheme } from '../../../shared/context/ThemeContext';
+import { disposeObject3D } from '../../../shared/utils/threeDispose';
 
 interface CozmoModelPreviewProps {
   className?: string;
@@ -14,6 +15,7 @@ export const CozmoModelPreview: React.FC<CozmoModelPreviewProps> = ({
   const containerRef = useRef<HTMLDivElement | null>(null);
   const [isLoading, setIsLoading] = useState<boolean>(true);
   const controlsRef = useRef<OrbitControls | null>(null);
+  const rimLightRef = useRef<THREE.PointLight | null>(null);
   const { theme } = useTheme();
 
   // Accent colors per theme
@@ -86,6 +88,7 @@ export const CozmoModelPreview: React.FC<CozmoModelPreviewProps> = ({
     const accentHex = getThemeAccentHex();
     const rimLight = new THREE.PointLight(accentHex, 3.2, 5.0);
     rimLight.position.set(-0.8, 0.6, -0.8);
+    rimLightRef.current = rimLight;
     scene.add(rimLight);
 
     // 4. Ground Shadow / Soft Radial Floor Glow
@@ -220,12 +223,23 @@ export const CozmoModelPreview: React.FC<CozmoModelPreviewProps> = ({
     return () => {
       cancelAnimationFrame(animId);
       resizeObserver.disconnect();
+      controlsRef.current?.dispose();
+      controlsRef.current = null;
+      rimLightRef.current = null;
+      disposeObject3D(scene);
       if (container.contains(renderer.domElement)) {
         container.removeChild(renderer.domElement);
       }
       renderer.dispose();
       scene.clear();
     };
+  }, []);
+
+  // Update rim light accent color on theme change without reloading the GLB model
+  useEffect(() => {
+    if (rimLightRef.current) {
+      rimLightRef.current.color.setHex(getThemeAccentHex());
+    }
   }, [theme]);
 
   return (
