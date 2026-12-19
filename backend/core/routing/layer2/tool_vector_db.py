@@ -6,6 +6,7 @@ import threading
 from typing import List, Dict, Any, Optional, Literal
 from langchain_core.documents import Document
 from langchain_community.vectorstores import FAISS
+from core.paths import get_mcp_catalog_path
 from core.routing.encoder import get_shared_encoder
 
 ToolSourceType = Literal["native", "mcp_dormant", "mcp_active"]
@@ -67,10 +68,7 @@ class ToolVectorRegistry:
         """
         self._dormant_catalog_loaded = True
         if catalog_path is None:
-            # Resolve relative to backend/data/mcp_catalog.json
-            current_dir = os.path.dirname(os.path.abspath(__file__))
-            backend_dir = os.path.dirname(os.path.dirname(os.path.dirname(current_dir)))
-            catalog_path = os.path.join(backend_dir, "data", "mcp_catalog.json")
+            catalog_path = get_mcp_catalog_path()
 
         if not os.path.exists(catalog_path):
             print(f"[ToolVectorRegistry] MCP catalog not found at: {catalog_path}")
@@ -161,9 +159,7 @@ class ToolVectorRegistry:
             # 2. Prepare new granular active tools
             catalog_dimensions = []
             try:
-                current_dir = os.path.dirname(os.path.abspath(__file__))
-                backend_dir = os.path.dirname(os.path.dirname(os.path.dirname(current_dir)))
-                catalog_path = os.path.join(backend_dir, "data", "mcp_catalog.json")
+                catalog_path = get_mcp_catalog_path()
                 if os.path.exists(catalog_path):
                     with open(catalog_path, "r", encoding="utf-8") as f:
                         cfg = json.load(f).get("servers", {}).get(pack_id, {})

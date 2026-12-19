@@ -44,25 +44,9 @@ def normalize_model_key(exp_name: str) -> str:
       '20-Tools-Baseline-LLM' -> 'Baseline-LLM'
       '2_L_LLM' -> '2-L-LLM'
     """
-    for scale in ["20-Tools-", "30-Tools-", "50-Tools-", "100-Tools-", "20_Tools_", "30_Tools_", "50_Tools_", "100_Tools_"]:
-        if scale in exp_name:
-            exp_name = exp_name.replace(scale, "")
-    # Normalize underscores to hyphens for canonical matching
-    canonical_map = {
-        "2_l_llm": "2-L-LLM",
-        "2-l-llm": "2-L-LLM",
-        "baseline_llm": "Baseline-LLM",
-        "baseline-llm": "Baseline-LLM",
-        "1_l_laya": "1-L-Laya",
-        "1-l-laya": "1-L-Laya",
-        "2_l_laya": "2-L-Laya",
-        "2-l-laya": "2-L-Laya",
-        "1_l_laya_topk": "1-L-Laya-TopK",
-        "1-l-laya-topk": "1-L-Laya-TopK",
-        "2_l_laya_topk": "2-L-Laya-TopK",
-        "2-l-laya-topk": "2-L-Laya-TopK",
-    }
-    return canonical_map.get(exp_name.lower(), exp_name)
+    from .naming import canonicalize_model_name
+
+    return canonicalize_model_name(exp_name)
 
 
 def generate_line_chart_for_model(

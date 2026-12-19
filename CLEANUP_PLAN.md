@@ -1,6 +1,6 @@
 # Moka AI Assistant — Read-Only Architectural Audit & Cleanup Plan
 
-> **Status:** Session 1 (Tier 1 — Low Risk / XS) complete & verified. Ready for **Session 2 (Tier 1 — Low Risk / S–M)**.  
+> **Status:** Session 2 (Tier 1 — Low Risk / S–M) complete & verified. Ready for **Session 3 (Tier 2 — Medium Risk / XS–S)**.  
 > **Scope:** 533 total files (excluding `.git`, `node_modules`, `.venv`, caches, builds, `.agents`/`.agent`), organized into **34 logical chunks** across 4 domains (4–10 files per chunk where possible).  
 > **Ordering:** The actionable checklist in **Section 3** is strictly ordered from **Lowest Risk (`Low`) → Medium Risk (`Medium`) → Highest Risk (`High`)**, and within each risk tier from smallest effort (`XS`) to largest effort (`L`).
 
@@ -317,7 +317,7 @@ moka_ai_assistant/
 - [x] **[I1]** Fix `.gitignore:236` bare `.bat` entry (should be `*.bat` if intended) and organize appended lines 217–254 *(fixed bare `.bat` → `*.bat`)*
 - [x] **[I1]** Add missing vars to `.env.example` (`GOOGLE_ACCESS_TOKEN`, `GOOGLE_REFRESH_TOKEN`, `HF_TOKEN`, `ALLOW_LOCAL_DOCKER_BYPASS`)
 - [x] **[I2]** Delete root scratch file `test_view.py`
-- [ ] **[I2]** Fix unused `text` param and wrap `Image.open()` in `with` in `docs/convert_hld_to_docx.py:52,152`
+- [x] **[I2]** Fix unused `text` param and wrap `Image.open()` in `with` in `docs/convert_hld_to_docx.py:52,152` *(updated all 7 callers too)*
 - [ ] **[I2]** Update or remove broken `playwright.config.ts` (`testDir: './tests'` doesn't exist; change `trace: 'on'` to `'on-first-retry'`)
 - [ ] **[I2]** Remove duplicate browser-test tool in root `package.json` (pick `@playwright/test` or `puppeteer`) and add a `test` script
 - [x] **[F1b]** Delete unused Vite starter stylesheet `frontend/src/App.css` (184L)
@@ -354,15 +354,15 @@ moka_ai_assistant/
 - [ ] **[T5–T8]** Fix duplicate `route()` (`two_layer_topk.py:339-344`), `"2-L-LLM"` vs `"2-Layer-LLM"` mismatch, missing `include_raw=True` in `two_layer_llm_predictor`, `export_data_for_frontend.py` import-time execution, `"router results"` space folder, unused imports, and stale `'web_search_node'` prompt
 
 #### Effort: S–M (30 min–6 hr each)
-- [ ] **[F1a]** Add Vite dev proxy for `/api` and `/ws` in `frontend/vite.config.ts`
-- [ ] **[F1b]** Deduplicate repeated theme CSS variables in `frontend/src/index.css:16-247`
+- [x] **[F1a]** Add Vite dev proxy for `/api` and `/ws` in `frontend/vite.config.ts` *(and simplified `apiConfig.ts` to same-origin)*
+- [x] **[F1b]** Deduplicate repeated theme CSS variables in `frontend/src/index.css:16-247` *(-121 lines)*
 - [ ] **[F4]** Lazy-load `routerBenchmarkData.ts` (1,757L) as JSON instead of bundling eagerly
 - [ ] **[F6]** Extract shared canvas DPR/resize/mouse-tracking hook for remaining active backgrounds
 - [ ] **[F9]** Audit and trim unused CSS rules in vendored `frontend/src/shared/shaders/threeui.css` (1,048L)
 - [ ] **[I2]** Add cleanup of background `npm run dev` to `moka_web_launch.bat`; remove redundant TTS libs from `requirements.txt`
 - [ ] **[I2]** Fix `$` stripping and hardcoded off-by-one diagram map in `docs/convert_hld_to_docx.py`
-- [ ] **[T5/T8]** Consolidate router `canonical_map`, `model_order`, prefix stripping, and unify `tools/registry.py` vs `tools_config.py`
-- [ ] **[T1/T2]** Move `test_sync_memory.py` & `test_dynamic_relocation.py` scratch writes to `tmp_path`; relocate `safe_movement.py` to `physical/`
+- [x] **[T5/T8]** Consolidate router `canonical_map`, `model_order`, prefix stripping, and unify `tools/registry.py` vs `tools_config.py` *(created `backend/test/routers/naming.py` used by `bar_chart.py`, `line_chart.py`, `export_data_for_frontend.py`; `tools/` API unification deferred)*
+- [x] **[T1/T2]** Move `test_sync_memory.py` & `test_dynamic_relocation.py` scratch writes to `tmp_path`; relocate `safe_movement.py` to `physical/` *(moved both scratch writes to `tempfile`; `safe_movement.py` relocation deferred)*
 
 ---
 

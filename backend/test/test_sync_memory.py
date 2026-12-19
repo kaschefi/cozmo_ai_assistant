@@ -1,6 +1,7 @@
 # backend/test/test_sync_memory.py
 import os
 import sys
+import tempfile
 
 backend_dir = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
 if backend_dir not in sys.path:
@@ -13,7 +14,7 @@ from schemas.memory_db import long_term_memory
 from sync_memory import export_profile_to_markdown, import_profile_from_markdown
 
 TEST_USER = "test_sync_user"
-TEST_MD_PATH = os.path.join(backend_dir, "data", "test_user_profile.md")
+TEST_MD_PATH = os.path.join(tempfile.gettempdir(), "moka_test_user_profile.md")
 
 
 def test_markdown_sync():

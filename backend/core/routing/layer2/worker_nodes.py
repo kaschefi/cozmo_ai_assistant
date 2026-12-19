@@ -11,19 +11,7 @@ from schemas.request_models import AgentState
 chat_llm = get_llm("CHAT_LLM_MODEL", "gemma4:e2b", temperature=0.6)
 
 
-def get_project_root() -> str:
-    """Returns the absolute path to MoKa's root workspace directory."""
-    cur = os.path.abspath(os.path.dirname(__file__))
-    for _ in range(6):
-        if os.path.exists(os.path.join(cur, "backend")) and (
-            os.path.exists(os.path.join(cur, "frontend")) or os.path.exists(os.path.join(cur, ".git"))
-        ):
-            return cur
-        parent = os.path.dirname(cur)
-        if parent == cur:
-            break
-        cur = parent
-    return os.path.abspath(os.getcwd())
+from core.paths import get_project_root, parse_hitl_decision
 
 
 def validate_workspace_path(path_val: str, project_root: str) -> tuple[bool, str]:
@@ -524,15 +512,7 @@ def execute_tool_node(state: AgentState):
                 )
             })
 
-            approved = False
-            modified_args = None
-            if isinstance(decision, dict):
-                approved = bool(decision.get("approved"))
-                modified_args = decision.get("modified_args")
-            elif isinstance(decision, bool):
-                approved = decision
-            elif isinstance(decision, str):
-                approved = decision.strip().lower() in ("yes", "y", "true", "approve", "1")
+            approved, modified_args = parse_hitl_decision(decision)
 
             if not approved:
                 print(f"[execute_tool_node] User DECLINED mutating execution of '{route}'.")

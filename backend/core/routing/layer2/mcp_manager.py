@@ -12,21 +12,8 @@ from typing import Dict, Any, List, Optional
 from dataclasses import dataclass, field
 from contextlib import AsyncExitStack
 
+from core.paths import get_mcp_catalog_path, get_project_root
 from core.routing.layer2.tool_vector_db import tool_rag_registry
-
-def get_project_root() -> str:
-    """Returns the absolute path to MoKa's root workspace directory."""
-    cur = os.path.abspath(os.path.dirname(__file__))
-    for _ in range(6):
-        if os.path.exists(os.path.join(cur, "backend")) and (
-            os.path.exists(os.path.join(cur, "frontend")) or os.path.exists(os.path.join(cur, ".git"))
-        ):
-            return cur
-        parent = os.path.dirname(cur)
-        if parent == cur:
-            break
-        cur = parent
-    return os.path.abspath(os.getcwd())
 
 try:
     from mcp import ClientSession, StdioServerParameters
@@ -74,9 +61,7 @@ class MCPClientManager:
         self._loop_thread: Optional[threading.Thread] = None
 
         # Catalog path resolution
-        current_dir = os.path.dirname(os.path.abspath(__file__))
-        backend_dir = os.path.dirname(os.path.dirname(os.path.dirname(current_dir)))
-        self._catalog_path = os.path.join(backend_dir, "data", "mcp_catalog.json")
+        self._catalog_path = get_mcp_catalog_path()
 
         self._initialized = True
         atexit.register(self.shutdown)

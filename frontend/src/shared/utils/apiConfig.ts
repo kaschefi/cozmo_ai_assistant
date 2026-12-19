@@ -15,12 +15,7 @@ export function getApiBaseUrl(): string {
     return import.meta.env.VITE_API_BASE_URL.replace(/\/+$/, '');
   }
   if (typeof window !== 'undefined') {
-    // Vite dev server runs on port 5173 by default
-    if (window.location.port === '5173') {
-      const hostname = window.location.hostname || 'localhost';
-      return `http://${hostname}:8000`;
-    }
-    // Production: served on port 80/443 behind Nginx or Azure
+    // Same-origin works in both Vite dev (via proxy) and production (via Nginx/Azure)
     return window.location.origin;
   }
   return 'http://localhost:8000';

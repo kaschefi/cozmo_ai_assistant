@@ -55,9 +55,7 @@ def generate_bar_chart_for_results(
         return None
 
     # Predefined display order (top-to-bottom on horizontal chart)
-    model_order = [
-        "Baseline-LLM", "2-L-LLM", "1-L-Laya", "2-L-Laya", "1-L-Laya-TopK", "2-L-Laya-TopK"
-    ]
+    from .naming import MODEL_ORDER as model_order
     
     def sort_key(r):
         name = r.get("model_id") or r.get("experiment_name", "")

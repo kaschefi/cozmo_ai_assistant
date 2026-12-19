@@ -14,11 +14,26 @@
 
 :root,
 [data-theme="default"] {
-  /* =========================================================================
-     🌑 DEFAULT MINIMAL THEME PALETTE (OBSIDIAN MONOCHROME)
-     Minimal monochromatic elegance: obsidian blacks, clean neutral zinc glass, 
-     subtle borders, zero loud tints, while preserving live interactive particle cyan.
-     ========================================================================= */
+  /* Shared frosted-glass surface tokens inherited by all themes */
+  --brand-card-bg: linear-gradient(135deg, rgba(255, 255, 255, 0.08) 0%, rgba(30, 36, 46, 0.38) 100%);
+  --brand-card-border: rgba(255, 255, 255, 0.13);
+  --brand-card-shadow: 0 16px 40px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.18);
+  --brand-badge-bg: rgba(255, 255, 255, 0.06);
+  --brand-badge-border: rgba(255, 255, 255, 0.14);
+  --brand-icon-bg: rgba(255, 255, 255, 0.06);
+  --brand-icon-border: rgba(255, 255, 255, 0.14);
+  --brand-btn-bg: var(--brand-card-bg);
+  --brand-btn-border: var(--brand-card-border);
+  --brand-btn-shadow: var(--brand-card-shadow);
+  --brand-dock-bg: rgba(8, 8, 12, 0.85);
+  --brand-dock-border: rgba(255, 255, 255, 0.08);
+  --brand-dock-shadow: 0 12px 34px rgba(0, 0, 0, 0.7);
+  --brand-dock-active-bg: linear-gradient(135deg, #f4f4f5 0%, #d4d4d8 100%);
+  --brand-dock-active-color: #09090b;
+  --brand-dock-active-border: #ffffff;
+  --brand-dock-active-shadow: 0 4px 14px rgba(255, 255, 255, 0.15);
+
+  /* DEFAULT MINIMAL THEME (OBSIDIAN MONOCHROME) */
   --brand-primary: #ffffff;
   --brand-secondary: #18181b;
   --brand-light: #f4f4f5;
@@ -28,53 +43,18 @@
   --brand-border: rgba(255, 255, 255, 0.08);
   --brand-ice-dark: #030407;
   --brand-ice-deep: #060709;
-
-  /* Cards (Translucent Grey Frosted Glass) */
-  --brand-card-bg: linear-gradient(135deg, rgba(255, 255, 255, 0.08) 0%, rgba(30, 36, 46, 0.38) 100%);
-  --brand-card-border: rgba(255, 255, 255, 0.13);
   --brand-card-hover-border: rgba(255, 255, 255, 0.35);
-  --brand-card-shadow: 0 16px 40px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.18);
   --brand-card-hover-shadow: 0 20px 48px rgba(0, 0, 0, 0.65), 0 0 24px rgba(255, 255, 255, 0.12);
-
-  /* Badges */
-  --brand-badge-bg: rgba(255, 255, 255, 0.06);
-  --brand-badge-border: rgba(255, 255, 255, 0.14);
   --brand-badge-text: #e4e4e7;
-
-  /* Icon boxes (Frosted grey container with subtle border) */
-  --brand-icon-bg: rgba(255, 255, 255, 0.06);
-  --brand-icon-border: rgba(255, 255, 255, 0.14);
   --brand-icon-color: #ffffff;
   --brand-icon-glow: rgba(255, 255, 255, 0.04);
-
-  /* Buttons (Exact Frosted Glass Card Style) */
-  --brand-btn-bg: linear-gradient(135deg, rgba(255, 255, 255, 0.08) 0%, rgba(30, 36, 46, 0.38) 100%);
-  --brand-btn-border: rgba(255, 255, 255, 0.13);
-  --brand-btn-hover-border: rgba(255, 255, 255, 0.35);
-  --brand-btn-shadow: 0 16px 40px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.18);
-  --brand-btn-hover-shadow: 0 20px 48px rgba(0, 0, 0, 0.65), 0 0 24px rgba(255, 255, 255, 0.12);
-
-  /* Dock / Nav */
-  --brand-dock-bg: rgba(8, 8, 12, 0.85);
-  --brand-dock-border: rgba(255, 255, 255, 0.08);
-  --brand-dock-shadow: 0 12px 34px rgba(0, 0, 0, 0.7);
-  --brand-dock-active-bg: linear-gradient(135deg, #f4f4f5 0%, #d4d4d8 100%);
-  --brand-dock-active-color: #09090b;
-  --brand-dock-active-border: #ffffff;
-  --brand-dock-active-shadow: 0 4px 14px rgba(255, 255, 255, 0.15);
-
-  /* Underline */
+  --brand-btn-hover-border: var(--brand-card-hover-border);
+  --brand-btn-hover-shadow: var(--brand-card-hover-shadow);
   --brand-underline-bg: linear-gradient(to right, rgba(255, 255, 255, 0.4), rgba(255, 255, 255, 0.1), transparent);
-
-  /* 🌌 Particle Canvas Color (PRESERVED CYAN) */
   --particle-rgb: 0, 243, 255;
 }
 
 [data-theme="black-ice"] {
-  /* =========================================================================
-     ❄️ BLACK ICE THEME PALETTE
-     Obsidian depths, glacial teal luminosity, crystalline ice fractures.
-     ========================================================================= */
   --brand-primary: #00f3ff;
   --brand-secondary: #083c4d;
   --brand-light: #70f3ff;
@@ -84,53 +64,18 @@
   --brand-border: rgba(0, 243, 255, 0.28);
   --brand-ice-dark: #020407;
   --brand-ice-deep: #05141c;
-
-  /* Cards (Translucent Grey Frosted Glass with subtle background visibility) */
-  --brand-card-bg: linear-gradient(135deg, rgba(255, 255, 255, 0.08) 0%, rgba(30, 36, 46, 0.38) 100%);
-  --brand-card-border: rgba(255, 255, 255, 0.13);
   --brand-card-hover-border: rgba(0, 243, 255, 0.5);
-  --brand-card-shadow: 0 16px 40px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.18);
   --brand-card-hover-shadow: 0 20px 48px rgba(0, 0, 0, 0.65), 0 0 24px rgba(0, 243, 255, 0.15);
-
-  /* Badges */
-  --brand-badge-bg: rgba(255, 255, 255, 0.06);
-  --brand-badge-border: rgba(255, 255, 255, 0.14);
   --brand-badge-text: #e0f8ff;
-
-  /* Icon boxes (Frosted grey container with subtle border & cyan accent) */
-  --brand-icon-bg: rgba(255, 255, 255, 0.06);
-  --brand-icon-border: rgba(255, 255, 255, 0.14);
   --brand-icon-color: #00f3ff;
   --brand-icon-glow: rgba(0, 243, 255, 0.04);
-
-  /* Buttons (Exact Frosted Glass Card Style) */
-  --brand-btn-bg: linear-gradient(135deg, rgba(255, 255, 255, 0.08) 0%, rgba(30, 36, 46, 0.38) 100%);
-  --brand-btn-border: rgba(255, 255, 255, 0.13);
-  --brand-btn-hover-border: rgba(0, 243, 255, 0.5);
-  --brand-btn-shadow: 0 16px 40px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.18);
-  --brand-btn-hover-shadow: 0 20px 48px rgba(0, 0, 0, 0.65), 0 0 24px rgba(0, 243, 255, 0.15);
-
-  /* Dock / Nav (Consistent Default Styling) */
-  --brand-dock-bg: rgba(8, 8, 12, 0.85);
-  --brand-dock-border: rgba(255, 255, 255, 0.08);
-  --brand-dock-shadow: 0 12px 34px rgba(0, 0, 0, 0.7);
-  --brand-dock-active-bg: linear-gradient(135deg, #f4f4f5 0%, #d4d4d8 100%);
-  --brand-dock-active-color: #09090b;
-  --brand-dock-active-border: #ffffff;
-  --brand-dock-active-shadow: 0 4px 14px rgba(255, 255, 255, 0.15);
-
-  /* Underline */
+  --brand-btn-hover-border: var(--brand-card-hover-border);
+  --brand-btn-hover-shadow: var(--brand-card-hover-shadow);
   --brand-underline-bg: linear-gradient(to right, #00f3ff, #70f3ff, transparent);
-
-  /* 🌌 Particle Canvas Color (PRESERVED CYAN) */
   --particle-rgb: 0, 243, 255;
 }
 
 [data-theme="royal"] {
-  /* =========================================================================
-     👑 ROYAL THEME PALETTE
-     Majestic Obsidian, Radiant 24k Gold, and Crisp White.
-     ========================================================================= */
   --brand-primary: #d4af37;
   --brand-secondary: #1a1812;
   --brand-light: #fef3c7;
@@ -140,53 +85,18 @@
   --brand-border: rgba(212, 175, 55, 0.3);
   --brand-ice-dark: #030407;
   --brand-ice-deep: #08090e;
-
-  /* Cards (Translucent Grey Frosted Glass with subtle background visibility) */
-  --brand-card-bg: linear-gradient(135deg, rgba(255, 255, 255, 0.08) 0%, rgba(30, 36, 46, 0.38) 100%);
-  --brand-card-border: rgba(255, 255, 255, 0.13);
   --brand-card-hover-border: rgba(212, 175, 55, 0.5);
-  --brand-card-shadow: 0 16px 40px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.18);
   --brand-card-hover-shadow: 0 20px 48px rgba(0, 0, 0, 0.65), 0 0 24px rgba(212, 175, 55, 0.15);
-
-  /* Badges */
-  --brand-badge-bg: rgba(255, 255, 255, 0.06);
-  --brand-badge-border: rgba(255, 255, 255, 0.14);
   --brand-badge-text: #ffffff;
-
-  /* Icon boxes (Frosted grey container with subtle border & gold accent) */
-  --brand-icon-bg: rgba(255, 255, 255, 0.06);
-  --brand-icon-border: rgba(255, 255, 255, 0.14);
   --brand-icon-color: #d4af37;
   --brand-icon-glow: rgba(212, 175, 55, 0.04);
-
-  /* Buttons (Exact Frosted Glass Card Style) */
-  --brand-btn-bg: linear-gradient(135deg, rgba(255, 255, 255, 0.08) 0%, rgba(30, 36, 46, 0.38) 100%);
-  --brand-btn-border: rgba(255, 255, 255, 0.13);
-  --brand-btn-hover-border: rgba(212, 175, 55, 0.5);
-  --brand-btn-shadow: 0 16px 40px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.18);
-  --brand-btn-hover-shadow: 0 20px 48px rgba(0, 0, 0, 0.65), 0 0 24px rgba(212, 175, 55, 0.15);
-
-  /* Dock / Nav (Consistent Default Styling) */
-  --brand-dock-bg: rgba(8, 8, 12, 0.85);
-  --brand-dock-border: rgba(255, 255, 255, 0.08);
-  --brand-dock-shadow: 0 12px 34px rgba(0, 0, 0, 0.7);
-  --brand-dock-active-bg: linear-gradient(135deg, #f4f4f5 0%, #d4d4d8 100%);
-  --brand-dock-active-color: #09090b;
-  --brand-dock-active-border: #ffffff;
-  --brand-dock-active-shadow: 0 4px 14px rgba(255, 255, 255, 0.15);
-
-  /* Underline (Radiant Gold fading into Crisp White and Obsidian) */
+  --brand-btn-hover-border: var(--brand-card-hover-border);
+  --brand-btn-hover-shadow: var(--brand-card-hover-shadow);
   --brand-underline-bg: linear-gradient(to right, #d4af37 0%, rgba(212, 175, 55, 0.5) 45%, rgba(255, 255, 255, 0.25) 75%, transparent 100%);
-
-  /* 🌌 Particle Canvas Color (ROYAL GOLD EYES & SWARM) */
   --particle-rgb: 234, 179, 8;
 }
 
 [data-theme="it"] {
-  /* =========================================================================
-     💻 IT / CYBER THEME PALETTE (Sleek Minimal Edition)
-     Deep Cyber Black, Crisp Monochrome Cards, Phthalo Green Accents (#12a574).
-     ========================================================================= */
   --brand-primary: #12a574;
   --brand-secondary: #111418;
   --brand-light: #f4f4f5;
@@ -196,45 +106,14 @@
   --brand-border: rgba(255, 255, 255, 0.08);
   --brand-ice-dark: #020503;
   --brand-ice-deep: #05070a;
-
-  /* Cards (Translucent Grey Frosted Glass with subtle background visibility) */
-  --brand-card-bg: linear-gradient(135deg, rgba(255, 255, 255, 0.08) 0%, rgba(30, 36, 46, 0.38) 100%);
-  --brand-card-border: rgba(255, 255, 255, 0.13);
   --brand-card-hover-border: rgba(18, 165, 116, 0.45);
-  --brand-card-shadow: 0 16px 40px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.18);
   --brand-card-hover-shadow: 0 20px 48px rgba(0, 0, 0, 0.65), 0 0 24px rgba(18, 165, 116, 0.12);
-
-  /* Badges */
-  --brand-badge-bg: rgba(255, 255, 255, 0.06);
-  --brand-badge-border: rgba(255, 255, 255, 0.14);
   --brand-badge-text: #e4e4e7;
-
-  /* Icon boxes (Frosted grey container with subtle border) */
-  --brand-icon-bg: rgba(255, 255, 255, 0.06);
-  --brand-icon-border: rgba(255, 255, 255, 0.14);
   --brand-icon-color: #12a574;
   --brand-icon-glow: rgba(18, 165, 116, 0.04);
-
-  /* Buttons (Exact Frosted Glass Card Style) */
-  --brand-btn-bg: linear-gradient(135deg, rgba(255, 255, 255, 0.08) 0%, rgba(30, 36, 46, 0.38) 100%);
-  --brand-btn-border: rgba(255, 255, 255, 0.13);
-  --brand-btn-hover-border: rgba(18, 165, 116, 0.45);
-  --brand-btn-shadow: 0 16px 40px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.18);
-  --brand-btn-hover-shadow: 0 20px 48px rgba(0, 0, 0, 0.65), 0 0 24px rgba(18, 165, 116, 0.12);
-
-  /* Dock / Nav (Consistent Default Styling) */
-  --brand-dock-bg: rgba(8, 8, 12, 0.85);
-  --brand-dock-border: rgba(255, 255, 255, 0.08);
-  --brand-dock-shadow: 0 12px 34px rgba(0, 0, 0, 0.7);
-  --brand-dock-active-bg: linear-gradient(135deg, #f4f4f5 0%, #d4d4d8 100%);
-  --brand-dock-active-color: #09090b;
-  --brand-dock-active-border: #ffffff;
-  --brand-dock-active-shadow: 0 4px 14px rgba(255, 255, 255, 0.15);
-
-  /* Underline (Subtle Phthalo Green fading into Crisp White and Obsidian) */
+  --brand-btn-hover-border: var(--brand-card-hover-border);
+  --brand-btn-hover-shadow: var(--brand-card-hover-shadow);
   --brand-underline-bg: linear-gradient(to right, #12a574 0%, rgba(18, 165, 116, 0.35) 30%, rgba(255, 255, 255, 0.15) 65%, transparent 100%);
-
-  /* 🌌 Particle Canvas Color (PHTHALO GREEN EYES & SWARM) */
   --particle-rgb: 18, 165, 116;
 }
 

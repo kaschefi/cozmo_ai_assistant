@@ -4,27 +4,23 @@ Unit Tests for Dynamic Visual Anchor Relocation and Transient Obstacle Tracking.
 
 import os
 import sys
+import tempfile
 import unittest
 import numpy as np
 
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "../..")))
 
-from autonomous_cozmo.vision.anchor_store import VisualAnchorStore, VisualAnchor
+from autonomous_cozmo.vision.anchor_store import VisualAnchorStore
 
 
 class TestDynamicRelocation(unittest.TestCase):
     def setUp(self):
-        self.temp_store_path = os.path.abspath(
-            os.path.join(os.path.dirname(__file__), "../scratch/test_relocation_store.json")
-        )
-        os.makedirs(os.path.dirname(self.temp_store_path), exist_ok=True)
-        if os.path.exists(self.temp_store_path):
-            os.remove(self.temp_store_path)
+        self._tmp_dir = tempfile.TemporaryDirectory()
+        self.temp_store_path = os.path.join(self._tmp_dir.name, "test_relocation_store.json")
         self.store = VisualAnchorStore(store_path=self.temp_store_path)
 
     def tearDown(self):
-        if os.path.exists(self.temp_store_path):
-            os.remove(self.temp_store_path)
+        self._tmp_dir.cleanup()
 
     def test_dynamic_relocation_on_displacement(self):
         """Moving an object by > 35mm should update its coordinates smoothly without creating a duplicate."""

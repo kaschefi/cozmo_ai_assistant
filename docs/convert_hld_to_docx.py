@@ -49,7 +49,7 @@ def set_table_borders(table, color="D3D3D3", sz="4", val="single"):
     )
     tblPr.append(borders)
 
-def add_styled_paragraph(doc, text="", style='Normal', space_before=0, space_after=4, line_spacing=1.15):
+def add_styled_paragraph(doc, style='Normal', space_before=0, space_after=4, line_spacing=1.15):
     p = doc.add_paragraph(style=style)
     p.paragraph_format.space_before = Pt(space_before)
     p.paragraph_format.space_after = Pt(space_after)
@@ -148,8 +148,8 @@ def add_fullpage_landscape_diagram(doc, img_path, caption=None):
     Creates a dedicated Landscape section for maximum diagram width and crisp text readability.
     Switches back to Portrait afterwards.
     """
-    im = Image.open(img_path)
-    img_w, img_h = im.size
+    with Image.open(img_path) as im:
+        img_w, img_h = im.size
     aspect_ratio = img_h / img_w
 
     # Switch to Landscape section
@@ -335,29 +335,29 @@ def markdown_to_docx(md_path, docx_path, images_dir):
 
         # Headings
         if stripped.startswith('# '):
-            p = add_styled_paragraph(doc, "", space_before=16, space_after=8)
+            p = add_styled_paragraph(doc, space_before=16, space_after=8)
             format_inline_text(p, stripped[2:], base_font_size=20, base_color=RGBColor(15, 23, 42))
             for r in p.runs:
                 r.bold = True
         elif stripped.startswith('## '):
-            p = add_styled_paragraph(doc, "", space_before=14, space_after=6)
+            p = add_styled_paragraph(doc, space_before=14, space_after=6)
             format_inline_text(p, stripped[3:], base_font_size=15, base_color=RGBColor(30, 58, 138))
             for r in p.runs:
                 r.bold = True
         elif stripped.startswith('### '):
-            p = add_styled_paragraph(doc, "", space_before=10, space_after=4)
+            p = add_styled_paragraph(doc, space_before=10, space_after=4)
             format_inline_text(p, stripped[4:], base_font_size=12.5, base_color=RGBColor(51, 65, 85))
             for r in p.runs:
                 r.bold = True
         elif stripped.startswith('#### '):
-            p = add_styled_paragraph(doc, "", space_before=8, space_after=3)
+            p = add_styled_paragraph(doc, space_before=8, space_after=3)
             format_inline_text(p, stripped[5:], base_font_size=11, base_color=RGBColor(71, 85, 105))
             for r in p.runs:
                 r.bold = True
         # Bullet list
         elif stripped.startswith(('* ', '- ', '+ ')):
             indent_level = (len(line) - len(line.lstrip())) // 2
-            p = add_styled_paragraph(doc, "", space_before=1, space_after=2)
+            p = add_styled_paragraph(doc, space_before=1, space_after=2)
             p.paragraph_format.left_indent = Inches(0.25 * (indent_level + 1))
             run_bullet = p.add_run("•  ")
             run_bullet.bold = True
@@ -368,7 +368,7 @@ def markdown_to_docx(md_path, docx_path, images_dir):
             m = re.match(r'^(\d+\.)\s(.*)', stripped)
             num_label = m.group(1)
             content = m.group(2)
-            p = add_styled_paragraph(doc, "", space_before=2, space_after=2)
+            p = add_styled_paragraph(doc, space_before=2, space_after=2)
             p.paragraph_format.left_indent = Inches(0.25)
             run_num = p.add_run(num_label + " ")
             run_num.bold = True
@@ -396,7 +396,7 @@ def markdown_to_docx(md_path, docx_path, images_dir):
             for r in p.runs:
                 r.italic = True
         else:
-            p = add_styled_paragraph(doc, "", space_before=2, space_after=5)
+            p = add_styled_paragraph(doc, space_before=2, space_after=5)
             format_inline_text(p, stripped, base_font_size=10)
 
         i += 1

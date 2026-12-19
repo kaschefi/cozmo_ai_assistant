@@ -3,6 +3,7 @@ from typing import Dict, Any
 from langchain_core.messages import AIMessage
 from langgraph.types import interrupt
 
+from core.paths import parse_hitl_decision
 from core.routing.layer2.mcp_manager import mcp_manager
 from schemas.request_models import AgentState
 
@@ -28,13 +29,7 @@ def mcp_discovery_node(state: AgentState) -> Dict[str, Any]:
         "message": f"I need the '{display_name}' tool to help you with that. Would you like me to add it so I can use it?",
     })
 
-    approved = False
-    if isinstance(decision, dict):
-        approved = bool(decision.get("approved"))
-    elif isinstance(decision, bool):
-        approved = decision
-    elif isinstance(decision, str):
-        approved = decision.strip().lower() in ("yes", "y", "true", "approve", "1")
+    approved, _ = parse_hitl_decision(decision)
 
     if approved:
         print(f"[mcp_discovery_node] User APPROVED adding '{display_name}'. Connecting & ingesting tools...")

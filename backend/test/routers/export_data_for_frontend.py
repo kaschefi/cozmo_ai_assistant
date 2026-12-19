@@ -7,29 +7,7 @@ output_ts = os.path.abspath(os.path.join(os.path.dirname(__file__), '../../../fr
 phases = ['phase1', 'phase2', 'phase3']
 tool_counts = [20, 30, 50, 100]
 
-model_order = [
-    "2-L-Laya-TopK",
-    "2-L-Laya",
-    "1-L-Laya-TopK",
-    "1-L-Laya",
-    "2-L-LLM",
-    "Baseline-LLM"
-]
-
-canonical_map = {
-    '1_l_laya': '1-L-Laya',
-    '1-l-laya': '1-L-Laya',
-    '1_l_laya_topk': '1-L-Laya-TopK',
-    '1-l-laya-topk': '1-L-Laya-TopK',
-    '2_l_laya': '2-L-Laya',
-    '2-l-laya': '2-L-Laya',
-    '2_l_laya_topk': '2-L-Laya-TopK',
-    '2-l-laya-topk': '2-L-Laya-TopK',
-    '2_l_llm': '2-L-LLM',
-    '2-l-llm': '2-L-LLM',
-    'baseline_llm': 'Baseline-LLM',
-    'baseline-llm': 'Baseline-LLM',
-}
+from naming import CANONICAL_MODEL_MAP as canonical_map, MODEL_ORDER_DESC as model_order
 
 # Distinct, high-contrast, non-confusable colors per model architecture
 model_meta = {
