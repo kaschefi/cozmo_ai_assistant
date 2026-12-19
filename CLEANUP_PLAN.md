@@ -1,6 +1,6 @@
 # Moka AI Assistant — Read-Only Architectural Audit & Cleanup Plan
 
-> **Status:** Session 3 (Tier 2 — Medium Risk / XS–S) complete & verified. Ready for **Session 4 (Tier 2 — Medium Risk / M–L)**.  
+> **Status:** Session 4 (Tier 2 — Medium Risk / M–L) complete & verified. Ready for **Session 5 (Tier 3 — High Risk / Security & Safety)**.  
 > **Scope:** 533 total files (excluding `.git`, `node_modules`, `.venv`, caches, builds, `.agents`/`.agent`), organized into **34 logical chunks** across 4 domains (4–10 files per chunk where possible).  
 > **Ordering:** The actionable checklist in **Section 3** is strictly ordered from **Lowest Risk (`Low`) → Medium Risk (`Medium`) → Highest Risk (`High`)**, and within each risk tier from smallest effort (`XS`) to largest effort (`L`).
 
@@ -376,7 +376,7 @@ moka_ai_assistant/
 - [ ] **[F3]** Fix 20Hz keyboard listener thrashing (`CozmoDashboard.tsx:422-463`) and unchecked `fetch` responses (`:530-625,1559-1565`)
 - [ ] **[F3]** Fix `.roughness`/`.metalness` mutation on `MeshPhongMaterial` in `Cozmo3DWorldMap.tsx:389-396,471-473`
 - [x] **[F7]** Invert `shared → features/chat` circular dependency (`clearTabActiveSession`) *(moved to `shared/utils/sessionStorage.ts`)*
-- [x] **[F8]** Narrow `ThemeId` in `ThemeContext.tsx:3` to `'default' | 'black-ice' | 'royal' | 'it'` and pause idle rAF in `useDockMagnification.ts` *(`ThemeId` narrowed; rAF pause deferred to Session 4 dock consolidation)*
+- [x] **[F8]** Narrow `ThemeId` in `ThemeContext.tsx:3` to `'default' | 'black-ice' | 'royal' | 'it'` and pause idle rAF in `useDockMagnification.ts`
 - [x] **[A3]** Guard `self.cli` against `None` in `face.py`
 - [ ] **[A3]** Unify `_is_safety_tripped()` between `movement.py` and `motion/primitives.py`
 - [x] **[A6]** Fix `classification = res[1]` bug (actually `item_id`) in `dino_heatmap.py:854-857`
@@ -399,7 +399,7 @@ moka_ai_assistant/
 - [ ] **[F1b]** Add `React.lazy`/`Suspense` route splitting and a 404 fallback in `frontend/src/App.tsx`
 - [ ] **[F2]** Extract shared `streamSsePost()` helper for `ChatInterface.tsx:1549-1623` vs `1777-1844` and validate `chatHistory.ts` JSON
 - [ ] **[F3]** Guard async 3D loader callbacks against unmount + add `webglcontextlost` handlers + validate WS telemetry JSON
-- [ ] **[F3/F4/F5]** Extract shared `<ThemeBackdrop />` (eliminating 4 copies across `CozmoDashboard`, `BachelorThesisPage`, `MokaLanding`, `ChatInterface`)
+- [x] **[F3/F4/F5]** Extract shared `<ThemeBackdrop />` (eliminating 4 copies across `CozmoDashboard`, `BachelorThesisPage`, `MokaLanding`, `ChatInterface`) *(extracted and wired in `MokaLanding`, `BachelorThesisPage`, `CozmoDashboard`; `ChatInterface` tackled in Session 6)*
 - [ ] **[F4]** Consolidate `BenchmarkControlBar` & `ScalabilityControlBar`
 - [ ] **[F7]** Pause idle `requestAnimationFrame` loops in `topDockController.ts` & `verticalDockController.ts`
 - [ ] **[A1]** Move `google_token.json` out of source package into `backend/data/` or OS keyring; normalize `semantic_etl_client.py` error handling & Pydantic response models
@@ -415,8 +415,8 @@ moka_ai_assistant/
 - [ ] **[T1/T2/T3]** Add `@pytest.mark.integration` / `@pytest.mark.slow` markers and `try/finally` teardowns; mock DINOv3 in `test_dino_heatmap.py`; add assertions to `test_calendar_plan_today.py`
 - [ ] **[T4]** Rename/exclude non-pytest hardware scripts (`test_phase*.py`, `test_remind_dinov3.py`) so pytest doesn't import `torch`/`pycozmo`
 - [ ] **[T6]** Guard `test_*_router_wp2` functions against accidental pytest collection
-- [ ] **[T7]** Collapse `experiments/{20,30,50,100}_tools.py` into one parameterized runner
-- [ ] **[T7]** Collapse `benchmark_dataset/tools_{20,30,50}.py` (~74.8 KB strict subsets) into filtered views of `tools_100.py`
+- [x] **[T7]** Collapse `experiments/{20,30,50,100}_tools.py` into one parameterized runner *(created `experiments/runner.py`)*
+- [x] **[T7]** Collapse `benchmark_dataset/tools_{20,30,50}.py` (~74.8 KB strict subsets) into filtered views of `tools_100.py`
 
 #### Effort: M–L (2 hr–1+ day each)
 - [ ] **[F2/F6/F7]** Extract shared `<ParticleEyesCanvas />` (eliminating 3 copies across `ChatInterface`, `ParticleCanvas`, `HeaderParticleLogo`)

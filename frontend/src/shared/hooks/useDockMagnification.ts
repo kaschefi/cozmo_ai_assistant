@@ -79,6 +79,7 @@ export function useDockMagnification<T extends HTMLElement = HTMLDivElement>(
         items[i].target = influence;
       }
       isMoving = true;
+      startLoop();
     };
 
     const resetTargets = () => {
@@ -87,9 +88,17 @@ export function useDockMagnification<T extends HTMLElement = HTMLDivElement>(
         item.target = 0;
       }
       isMoving = true;
+      startLoop();
+    };
+
+    const startLoop = () => {
+      if (frameId === 0) {
+        frameId = requestAnimationFrame(updateLoop);
+      }
     };
 
     const updateLoop = () => {
+      frameId = 0;
       if (isMoving) {
         let stillMoving = false;
 
@@ -119,18 +128,17 @@ export function useDockMagnification<T extends HTMLElement = HTMLDivElement>(
             item.element.style.transform = '';
             item.element.style.zIndex = '';
           }
+          return;
         }
+        frameId = requestAnimationFrame(updateLoop);
       }
-
-      frameId = requestAnimationFrame(updateLoop);
     };
 
     root.addEventListener('pointermove', onPointerMove);
     root.addEventListener('pointerleave', resetTargets);
-    frameId = requestAnimationFrame(updateLoop);
 
     return () => {
-      cancelAnimationFrame(frameId);
+      if (frameId !== 0) cancelAnimationFrame(frameId);
       root.removeEventListener('pointermove', onPointerMove);
       root.removeEventListener('pointerleave', resetTargets);
       for (const item of items) {

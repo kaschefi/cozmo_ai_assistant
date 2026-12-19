@@ -1,11 +1,6 @@
 import React, { useState, useMemo } from 'react';
 import Header from '../../../shared/components/layout/Header';
-import { useTheme } from '../../../shared/context/ThemeContext';
-import {
-  ConstellationFieldBackground,
-  GoldVeinsBackground,
-  ParticleDriftBackground
-} from '../../../shared/components/backgrounds';
+import { ThemeBackdrop } from '../../../shared/components/backgrounds';
 import {
   type PhaseId,
   type ToolCount,
@@ -34,12 +29,6 @@ export interface BachelorThesisPageProps {
  * for the Moka AI Assistant bachelor thesis project.
  */
 export const BachelorThesisPage: React.FC<BachelorThesisPageProps> = () => {
-  const { theme } = useTheme();
-
-  const isBlackIce = theme === 'black-ice';
-  const isRoyal = theme === 'royal';
-  const isIT = theme === 'it';
-
   // Benchmark Interactive Filter State (defaults to Phase 3 and 20 Tools per reference image)
   const [selectedPhase, setSelectedPhase] = useState<PhaseId>('phase3');
   const [selectedToolCount, setSelectedToolCount] = useState<ToolCount>(20);
@@ -133,53 +122,7 @@ export const BachelorThesisPage: React.FC<BachelorThesisPageProps> = () => {
 
   return (
     <div className="relative min-h-screen w-full bg-[#03060a] text-slate-100 overflow-x-hidden select-none font-sans">
-      {/* Dynamic theme-specific deep backdrop gradient */}
-      <div
-        className="fixed inset-0 pointer-events-none transition-colors duration-700 z-0"
-        style={{
-          background: isBlackIce
-            ? `
-              radial-gradient(ellipse 90% 60% at 70% 30%, rgba(0, 243, 255, 0.12) 0%, rgba(8, 60, 77, 0.22) 35%, transparent 75%),
-              radial-gradient(ellipse 60% 80% at 20% 80%, rgba(0, 243, 255, 0.06) 0%, rgba(6, 30, 42, 0.3) 40%, transparent 80%),
-              linear-gradient(135deg, #020407 0%, #03080e 25%, #05141f 55%, #082836 85%, #061c27 100%)
-            `
-            : isRoyal
-              ? `
-              radial-gradient(ellipse 80% 60% at 75% 25%, rgba(212, 175, 55, 0.08) 0%, rgba(30, 25, 15, 0.25) 40%, transparent 75%),
-              radial-gradient(ellipse 60% 70% at 25% 75%, rgba(255, 215, 0, 0.05) 0%, rgba(18, 16, 12, 0.3) 45%, transparent 80%),
-              linear-gradient(135deg, #030407 0%, #06070b 30%, #0a0c12 65%, #020305 100%)
-            `
-              : isIT
-                ? 'linear-gradient(180deg, #020503 0%, #030805 50%, #010402 100%)'
-                : 'linear-gradient(180deg, #030407 0%, #05060a 50%, #020305 100%)'
-        }}
-      />
-
-      {/* Shaders & Interactive Background Effects */}
-      {isBlackIce && (
-        <ConstellationFieldBackground className="fixed inset-0 pointer-events-none z-0" />
-      )}
-      {isRoyal && (
-        <GoldVeinsBackground className="fixed inset-0 pointer-events-none z-0" />
-      )}
-      {isIT && (
-        <ParticleDriftBackground className="fixed inset-0 pointer-events-none z-0" />
-      )}
-
-      {/* Digital Dot-matrix Grid Overlay */}
-      <div
-        className="fixed inset-0 pointer-events-none opacity-[0.035] z-[3]"
-        style={{
-          backgroundImage: isBlackIce
-            ? 'radial-gradient(circle, #00f3ff 1px, transparent 1px)'
-            : isRoyal
-              ? 'radial-gradient(circle, rgba(212, 175, 55, 0.6) 1px, transparent 1px)'
-              : isIT
-                ? 'radial-gradient(circle, rgba(0, 255, 102, 0.6) 1px, transparent 1px)'
-                : 'radial-gradient(circle, rgba(255, 255, 255, 0.4) 1px, transparent 1px)',
-          backgroundSize: '28px 28px'
-        }}
-      />
+      <ThemeBackdrop itDotColor="rgba(0, 255, 102, 0.6)" />
 
       {/* 1. Global Navigation Header */}
       <Header defaultActive="bachelor-thesis" />

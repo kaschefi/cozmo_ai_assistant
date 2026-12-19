@@ -46,12 +46,13 @@ Example Output: "Right now in Vienna, it's 14 degrees and partly cloudy."
 def get_weather(city: str) -> str:
     """Fetches the current weather for a specific city."""
     import requests
+    from urllib.parse import quote
     # Normalize city
     c = city.strip().lower()
 
     # Try public wttr.in service first but with a 15-second timeout
     try:
-        response = requests.get(f'https://wttr.in/{city}?format=3', timeout=15)
+        response = requests.get(f'https://wttr.in/{quote(city.strip(), safe="")}?format=3', timeout=15)
         response.raise_for_status()
         raw = response.text
         # Sanitize: remove characters that Windows cp1252 console can't display (e.g. weather emoji)
@@ -69,7 +70,9 @@ def get_weather(city: str) -> str:
                 res.raise_for_status()
                 data = res.json()
                 
-                temp_val = data.get("current", {}).get("temperature_2m", "12")
+                temp_val = data.get("current", {}).get("temperature_2m")
+                if temp_val is None:
+                    raise ValueError("Missing temperature_2m in Open-Meteo response")
                 temp = f"+{temp_val}" if float(temp_val) >= 0 else str(temp_val)
                 
                 # Decode weather code
