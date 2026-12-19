@@ -107,12 +107,33 @@ def is_external_system_path_query(text: str) -> bool:
     return bool(re.search(prep_pattern, q) or re.search(folder_pattern, q))
 
 
+def _get_subagent_history(state: AgentState) -> list:
+    """Returns a bounded slice of prior conversation turns for stateless subagents."""
+    from core.routing.layer2.config import DEFAULT_CONFIG
+    msgs = state.get("messages", [])
+    if len(msgs) <= 1:
+        return []
+    return list(msgs[:-1][-DEFAULT_CONFIG.subagent_history_limit:])
+
+
 def calendar_node(state: AgentState):
     from actions.digital.langgraph.calendar_agent import run_calendar_agent
     last_message = state["messages"][-1].content
     provider = state.get("provider", "local")
-    reply = run_calendar_agent(last_message, provider=provider)
-    return {"messages": [AIMessage(content=reply)]}
+    history = _get_subagent_history(state)
+    res = run_calendar_agent(last_message, history=history, provider=provider, return_meta=True)
+    if isinstance(res, dict):
+        reply = res.get("reply", "")
+        needs_followup = bool(res.get("needs_followup", False))
+    else:
+        reply = str(res)
+        needs_followup = False
+    return {
+        "messages": [AIMessage(content=reply)],
+        "pending_agent": "calendar_node" if needs_followup else None,
+        "pending_turns_left": 1 if needs_followup else 0,
+        "is_sticky_followup": False,
+    }
 
 
 def weather_node(state: AgentState):
@@ -288,8 +309,20 @@ def todolist_node(state: AgentState):
     from actions.digital.langgraph.todolist_agent import run_todolist_agent
     last_message = state["messages"][-1].content
     provider = state.get("provider", "local")
-    reply = run_todolist_agent(last_message, provider=provider)
-    return {"messages": [AIMessage(content=reply)]}
+    history = _get_subagent_history(state)
+    res = run_todolist_agent(last_message, history=history, provider=provider, return_meta=True)
+    if isinstance(res, dict):
+        reply = res.get("reply", "")
+        needs_followup = bool(res.get("needs_followup", False))
+    else:
+        reply = str(res)
+        needs_followup = False
+    return {
+        "messages": [AIMessage(content=reply)],
+        "pending_agent": "todolist_node" if needs_followup else None,
+        "pending_turns_left": 1 if needs_followup else 0,
+        "is_sticky_followup": False,
+    }
 
 
 def run_sync(coro):

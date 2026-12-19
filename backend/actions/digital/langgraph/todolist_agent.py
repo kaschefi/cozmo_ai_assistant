@@ -1,5 +1,6 @@
 # actions/digital/langgraph/todolist_agent.py
 import os
+import re
 import datetime
 import socket
 from typing import Annotated, Literal, List, Dict, Any, Optional
@@ -10,7 +11,8 @@ from fastapi import FastAPI, HTTPException
 from pydantic import BaseModel
 from langchain_core.tools import tool
 from core.routing.llm_factory import get_llm
-from langchain_core.messages import SystemMessage, HumanMessage, AIMessage
+from schemas.request_models import SubagentTurn
+from langchain_core.messages import SystemMessage, HumanMessage, AIMessage, ToolMessage
 from langgraph.graph import StateGraph, START, END
 from langgraph.graph.message import add_messages
 from langgraph.prebuilt import ToolNode
@@ -210,7 +212,13 @@ def get_projects() -> List[Dict[str, Any]]:
         return [{"error": handle_todoist_api_exception(e)}]
 
 
-todolist_tools = [get_tasks, create_task, update_task, complete_task, delete_task, get_task, get_projects]
+@tool
+def ask_user(question: str, missing_info: str = "") -> str:
+    """Use ONLY when you cannot complete the user's task request because a required detail is missing or ambiguous. Never use for polite closers like 'Anything else?'."""
+    return question
+
+
+todolist_tools = [get_tasks, create_task, update_task, complete_task, delete_task, get_task, get_projects, ask_user]
 
 
 # LangGraph Agent Configuration
@@ -233,12 +241,13 @@ You have access to the following actions:
 - Get task
 - Get tasks (list active tasks)
 - Get projects (list projects)
+- Ask user (ask_user tool: ONLY when required information is missing or ambiguous)
 
 Rules you must follow:
 1. Carefully analyze the user message and determine the intent.
 2. Choose ONLY the tool that matches the user request.
 3. Extract all relevant details (Content/Title, Description, Due Date/Time, Priority [1=normal, 4=urgent], Project ID).
-4. If required information is missing, ask the user a clarifying question before calling any tool.
+4. If required information is missing, call `ask_user(question=..., missing_info=...)` before calling any Todoist tool. Never call `ask_user` for polite closers after completing a request.
 5. Map user intents:
    - Add/create/remember to do → "Create task"
    - Modify/change due date/change title → "Update task"
@@ -268,9 +277,52 @@ def call_agent(state: AgentState):
     return {"messages": [active_llm.invoke(messages)]}
 
 
+def _parse_subagent_turn_json(text: str) -> Optional[SubagentTurn]:
+    """Parses a SubagentTurn JSON envelope if the model emitted one."""
+    import json
+    cleaned = (text or "").strip()
+    if not (cleaned.startswith("{") and cleaned.endswith("}")):
+        return None
+    try:
+        data = json.loads(cleaned)
+    except Exception:
+        return None
+    if isinstance(data, dict) and "status" in data and "reply" in data:
+        try:
+            return SubagentTurn.model_validate(data)
+        except Exception:
+            return None
+    return None
+
+
+def _extract_ask_user_reply(last_message, all_messages: Optional[List[Any]] = None) -> tuple[str, bool]:
+    """
+    Returns (reply_text, needs_followup) strictly from structured signals (no punctuation heuristics):
+    1. Explicit `ask_user` tool call -> needs_followup=True.
+    2. Valid `SubagentTurn` JSON envelope -> status == 'needs_input'.
+    3. Otherwise -> needs_followup=False.
+    """
+    tool_calls = getattr(last_message, "tool_calls", None) or []
+    for tc in tool_calls:
+        if isinstance(tc, dict) and tc.get("name") == "ask_user":
+            args = tc.get("args") or {}
+            question = str(args.get("question") or "").strip()
+            return (question or "Could you clarify that detail?", True)
+
+    text = str(getattr(last_message, "content", ""))
+    parsed = _parse_subagent_turn_json(text)
+    if parsed is not None:
+        return (parsed.reply, parsed.status == "needs_input")
+
+    return (text, False)
+
+
 def router_edge(state: AgentState) -> Literal["execute_tools", END]:
     last_message = state['messages'][-1]
-    return "execute_tools" if last_message.tool_calls else END
+    tool_calls = getattr(last_message, "tool_calls", None) or []
+    if any(isinstance(tc, dict) and tc.get("name") == "ask_user" for tc in tool_calls):
+        return END
+    return "execute_tools" if tool_calls else END
 
 
 # Compile Workflow Graph
@@ -285,10 +337,16 @@ builder.add_edge("execute_tools", "agent")
 todolist_sub_agent = builder.compile()
 
 
-def run_todolist_agent(user_message: str, history: List[Any] = None, provider: str = "local") -> str:
+def run_todolist_agent(
+    user_message: str,
+    history: List[Any] = None,
+    provider: str = "local",
+    return_meta: bool = False,
+):
     """
     This function is called directly by your router node.
-    It takes the prompt context, executes the internal graph loops, and returns the final string response.
+    It takes the prompt context, executes the internal graph loops, and returns the final string response
+    (or {'reply': str, 'needs_followup': bool} when return_meta=True).
     """
     if history is None:
         history = []
@@ -304,7 +362,10 @@ def run_todolist_agent(user_message: str, history: List[Any] = None, provider: s
     }
 
     final_state = todolist_sub_agent.invoke(inputs)
-    return final_state["messages"][-1].content
+    reply, needs_followup = _extract_ask_user_reply(final_state["messages"][-1], final_state["messages"])
+    if return_meta:
+        return {"reply": reply, "needs_followup": needs_followup}
+    return reply
 
 if __name__ == "__main__":
     print(run_todolist_agent("i want to bake a cake tomorrow at 9am"))

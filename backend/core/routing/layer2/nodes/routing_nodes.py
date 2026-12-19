@@ -30,6 +30,8 @@ def decide_after_tool_retrieval(state: AgentState) -> str:
     """
     if state.get("rag_only"):
         return "document_retrieval_node"
+    if state.get("is_sticky_followup") and state.get("pending_agent"):
+        return "execute_tool_node"
     if not state.get("active_tools"):
         last_message = state["messages"][-1].content if state.get("messages") else ""
         from core.routing.layer2.heuristics import is_document_inquiry_query

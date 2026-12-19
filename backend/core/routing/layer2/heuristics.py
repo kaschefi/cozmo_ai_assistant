@@ -125,3 +125,39 @@ def is_document_inquiry_query(text: str) -> bool:
     return any(re.search(p, t) for p in doc_patterns)
 
 
+_CANCEL_PHRASE_PATTERN = re.compile(
+    r"^(?:cancel|nevermind|never\s+mind|forget\s+it|skip|abort|stop\s+that|drop\s+it|don'?t\s+worry\s+about\s+it)(?:[\s,.!?;:]|$)"
+)
+
+
+def is_cancel_followup_query(text: str) -> bool:
+    """Returns True when the user explicitly abandons a pending clarification."""
+    if not text:
+        return False
+    return bool(_CANCEL_PHRASE_PATTERN.match(text.strip().lower()))
+
+
+def should_escape_pending_agent(
+    query: str,
+    pending_agent: str,
+    matched_tools: List[Dict[str, Any]],
+    score_threshold: float = DEFAULT_CONFIG.pending_escape_score_threshold,
+) -> bool:
+    """
+    Determines whether a user reply should break out of a pending subagent handoff:
+    1. Explicit cancel/reset phrases (e.g. 'nevermind', 'nevermind, weather in paris').
+    2. High-confidence vector match to a different tool/domain.
+    """
+    if is_cancel_followup_query(query):
+        return True
+    if not matched_tools:
+        return False
+
+    top = matched_tools[0]
+    top_name = top.get("name", "")
+    top_score = float(top.get("score", 999.0))
+    if top_name and top_name != pending_agent and top_score <= score_threshold:
+        return True
+    return False
+
+

@@ -18,10 +18,26 @@ class AgentState(TypedDict):
     mcp_active_servers: List[str]
     resumed_from_interrupt: bool
     tool_call_args: Optional[Dict[str, Any]]
+    pending_agent: Optional[str]
+    pending_turns_left: int
+    is_sticky_followup: bool
 
 # The Structured Output for the LLM
 class RouteDecision(BaseModel):
     route: str = Field(description="The exact name of the tool node to execute, or 'none' if it's general chat.")
+
+
+class SubagentTurn(BaseModel):
+    """Explicit response contract for subagents so follow-up detection never guesses from punctuation."""
+    status: Literal["completed", "needs_input", "declined"] = Field(
+        default="completed",
+        description="Set 'needs_input' only when blocked waiting for missing/ambiguous input or a new time after a conflict.",
+    )
+    reply: str = Field(..., description="Concise user-facing reply text.")
+    missing_slot: Optional[str] = Field(
+        default=None,
+        description="Optional name of the missing or conflicting detail when status='needs_input'.",
+    )
 
 class MoveRequest(BaseModel):
     distance: float = Field(

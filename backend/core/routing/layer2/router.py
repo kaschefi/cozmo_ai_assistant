@@ -50,6 +50,7 @@ builder.add_conditional_edges(
     {
         "document_retrieval_node": "document_retrieval_node",
         "route_query": "route_query",
+        "execute_tool_node": "execute_tool_node",
         "chat_node": "chat_node",
     },
 )

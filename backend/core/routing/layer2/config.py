@@ -33,6 +33,10 @@ class Layer2Config:
     memory_retrieve_limit: int = 3
     meta_memory_limit: int = 15
 
+    # Multi-turn sticky handoff parameters
+    subagent_history_limit: int = 6
+    pending_escape_score_threshold: float = 0.55
+
     # Exclusions
     setup_exclusion_names: Tuple[str, ...] = ("setup_gaming", "setup_study", "setup_coding")
 

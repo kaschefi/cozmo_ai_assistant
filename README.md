@@ -382,12 +382,24 @@ def execute_python_sandbox(code_string: str) -> str:
     ...
 ```
 
+### 6. Multi-Turn Subagent Handoff & Deterministic Calendar Actions
+*   **Problem**: Elliptical follow-up replies (e.g., `"next monday"`, `"yes"`, `"monday at 17:45 call it doomsday"`) were routed blindly using only the last message and sent to stateless subagents without prior turn history. In addition, requiring small cloud models (`gpt-4.1-nano`) to check overlaps via `get_many_events` before `create_event` caused repeated confirmation loops, and checking `endswith("?")` caused false positives on polite closers.
+*   **Solution**:
+    *   **Sticky Handoff (`pending_agent` / `pending_turns_left`)**: Stored on `cozmo_graph`'s single checkpointer (`AgentState`). When a subagent requests more input, the next turn bypasses `route_query` (emitting a `FOLLOW-UP HANDOFF` SSE event) and sends a bounded slice of prior messages (`history[-6:]`) to `calendar_node` or `todolist_node`.
+    *   **Escape Hatch (No Length Cutoff)**: Layer 1 reflexes, explicit cancel phrases (`"nevermind"`, `"cancel"`), or high-confidence cross-domain tool matches (`score <= 0.55`) clear `pending_agent` and fall back to normal routing.
+    *   **Structured Signals Over `endswith("?")`**: Uses explicit `ask_user` tool calls, the shared `SubagentTurn` Pydantic schema (`status: "completed" | "needs_input" | "declined"`), and deterministic `Conflict:` tool results instead of punctuation heuristics.
+    *   **Deterministic Overlap Check in `create_event`**: Google Calendar overlap checking runs directly in Python inside `create_event` before inserting. Free slots are created in one turn (`Success:`), while conflicts refuse insertion (`Conflict:`) and keep `Calendar Agent` sticky for the user's revised time.
+    *   **LAYA Fallback Fix**: Initialized `raw_choice = "none"` in `laya_engine.py`'s exception handler to prevent `UnboundLocalError`.
+
 ---
 
 ## Verification & Automated Test Suites
 
 Run the automated integration suites:
 ```bash
+# Verify multi-turn sticky handoff, SubagentTurn contract & create_event overlap check:
+python -m unittest backend/test/digital/test_multiturn_handoff.py
+
 # Verify Dynamic MCP Discovery, Live FAISS Re-Indexing & HITL Interruption:
 python backend/test/digital/test_mcp_discovery_hitl.py
 

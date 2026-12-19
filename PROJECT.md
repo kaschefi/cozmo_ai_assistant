@@ -412,3 +412,32 @@ Whenever we work on this codebase, adhere strictly to these core architectural r
 5. **Zero-Shot Prompt/Schema Engineering Over LAYA Fine-Tuning:** Improve LAYA decision accuracy by refining typed choice criteria descriptions, not by fine-tuning the base weights.
 6. **Token Header Validation:** All mutating web endpoints must validate `X-Moka-Token` with localhost automatic development bypass.
 7. **Design Aesthetics:** Maintain the cybernetic frosted glass aesthetics, high-contrast dark surfaces, and dynamic theme responsiveness across all frontend components.
+8. **Structured Subagent Handoffs Over Punctuation Heuristics:** Never detect follow-up intent via `endswith("?")`. Use explicit `ask_user` tool calls, `SubagentTurn` JSON contracts, or deterministic Python `Conflict:` tool results to set `pending_agent`. Keep `pending_agent` and `pending_turns_left` out of `initial_state` so LangGraph's checkpointer preserves them across turns.
+
+---
+
+## 9. Multi-Turn Subagent Handoff & Deterministic Action Engineering (December 2026)
+
+### 9.1 The Problems Identified
+1. **Blind Elliptical Follow-Up Routing:** Both `tool_retrieval_node` and `route_query` only inspected `state["messages"][-1]`. Short replies to clarifying questions (e.g., `"next monday"`, `"yes"`, `"monday at 17:45 call it doomsday"`) missed the originating subagent, hit the wrong tool, or fell through to `chat_node`.
+2. **Stateless Subagent Invocations:** `calendar_node` and `todolist_node` did not pass prior conversation `history` to `run_calendar_agent(...)` / `run_todolist_agent(...)`, even though both functions already accepted a `history` parameter.
+3. **Azure Cloud JSON Extraction Gap:** In cloud mode, `calendar_agent.py` parses raw JSON tool calls via `_extract_tool_calls_from_text(...)`, which omitted `"ask_user"` from `name_map` and silently dropped cloud clarification calls.
+4. **LAYA Fallback `UnboundLocalError`:** In `laya_engine.py`, when `agent.predict(...)` raised an exception, `raw_choice` was not initialized inside the `except` block.
+5. **Small-Model Confirmation Loops:** Requiring `gpt-4.1-nano` to call `get_many_events` first and manually check timestamp overlaps caused redundant multi-turn confirmation loops (*"Would you like me to create the 'Doomsday' call now?"*) even when the requested slot was free.
+
+### 9.2 The Solution Architecture
+* **Sticky Subagent Handoff (Single Checkpointer):** Added `pending_agent`, `pending_turns_left`, and `is_sticky_followup` to `AgentState` (`backend/schemas/request_models.py`). `cozmo_graph` remains the single checkpointer; `calendar_node` and `todolist_node` stay stateless and receive bounded history (`state["messages"][:-1][-6:]`, configured via `subagent_history_limit = 6` in `layer2/config.py`).
+* **3-Step Escape Hatch (No Char-Length Cutoff):** When `pending_agent` is active, `tool_retrieval_node` bypasses `route_query` and emits a `FOLLOW-UP HANDOFF` SSE event **unless**:
+  1. A Layer 1 reflex matches (runs first in `brain.py`).
+  2. The user sends an explicit cancel/reset phrase (`is_cancel_followup_query`, e.g., `"nevermind"`, `"nevermind, weather in paris"`), which clears `pending_agent` and routes normally.
+  3. Tool vector search finds a high-confidence cross-domain match (`score <= 0.55`, `pending_escape_score_threshold` in `layer2/config.py`), which clears `pending_agent` and routes normally.
+* **Structured `SubagentTurn` Contract & `ask_user` Tool (Zero `endswith("?")` Heuristics):** Added shared `SubagentTurn` Pydantic schema (`status: Literal["completed", "needs_input", "declined"]`, `reply`, `missing_slot`) and `ask_user(question, missing_info="")` tool to both `calendar_agent.py` (including Azure Cloud `name_map`) and `todolist_agent.py`. Calling `ask_user` short-circuits `router_edge` directly to `END` (saving an extra LLM round-trip). `return_meta=True` returns `{"reply": str, "needs_followup": bool}` while preserving default `str` returns for backward compatibility.
+* **Deterministic Python Overlap Check in `create_event`:** Added `_find_overlapping_events(...)` inside `create_event`. Free slots insert immediately in a single turn (`Success:`), while overlapping slots refuse insertion and return `Conflict: ...`, which deterministically keeps `Calendar Agent` sticky (`needs_followup=True`) without relying on LLM punctuation.
+* **LAYA Exception Guard:** Initialized `raw_choice = "none"` in the `except` fallback of `laya_engine.py`.
+
+### 9.3 Verification
+```bash
+python -m compileall -q backend
+python -m unittest backend/test/digital/test_multiturn_handoff.py backend/test/digital/test_dynamic_relocation.py backend/test/digital/test_session3_regressions.py backend/test/digital/test_session5_security.py backend/test/digital/test_calendar_date_and_tool_extraction.py
+```
+* **Result:** 24 offline unit tests passed (`0.153s`). New suite `backend/test/digital/test_multiturn_handoff.py` covers cancel phrases, sticky vs. escape threshold (`0.55`), `decide_after_tool_retrieval`, `tool_retrieval_node` bypass/escape, bounded history slicing, `ask_user`, Azure Cloud JSON extraction, `SubagentTurn` JSON, `Conflict:` sticky handoff, non-sticky plain prose `?`, and `create_event` overlap detection.

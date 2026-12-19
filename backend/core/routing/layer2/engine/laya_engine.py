@@ -137,6 +137,7 @@ class LayaRoutingEngine(BaseRoutingEngine):
             selected_route = laya_to_tool_name.get(raw_choice, raw_choice)
         except Exception as e:
             print(f"[route_query Error] Laya prediction failed: {e}. Falling back to 'none'.")
+            raw_choice = "none"
             selected_route = "none"
             confidence = 0.0
             decision = {}

@@ -7,6 +7,7 @@ from core.routing.layer2.heuristics import (
     is_file_operation_query,
     filter_setup_tools,
     build_contextual_rag_query,
+    should_escape_pending_agent,
 )
 from schemas.request_models import AgentState
 
@@ -79,14 +80,32 @@ def tool_retrieval_node(state: AgentState) -> Dict[str, Any]:
         last_message, k=DEFAULT_CONFIG.probe_k, distance_threshold=DEFAULT_CONFIG.distance_threshold
     )
 
+    # Sticky multi-turn handoff check (when previous subagent called ask_user)
+    pending_agent = state.get("pending_agent")
+    pending_turns_left = int(state.get("pending_turns_left") or 0)
+    cleared_pending: Dict[str, Any] = {}
+    if pending_agent and pending_turns_left > 0:
+        if not should_escape_pending_agent(last_message, pending_agent, matched_tools):
+            return {
+                "active_tools": [],
+                "next_route": pending_agent,
+                "is_sticky_followup": True,
+                "pending_turns_left": pending_turns_left - 1,
+            }
+        cleared_pending = {
+            "pending_agent": None,
+            "pending_turns_left": 0,
+            "is_sticky_followup": False,
+        }
+
     # If no tools pass or nearest tool is a weak match (> 1.10), fall back to conversational "none"
     if not matched_tools or (matched_tools and matched_tools[0].get("score", 0.0) > DEFAULT_CONFIG.weak_match_threshold):
-        return {"active_tools": []}
+        return {"active_tools": [], **cleared_pending}
 
     # 1. Filter out workstation app launchers unless user explicitly issued a setup command
     matched_tools = filter_setup_tools(matched_tools, last_message, DEFAULT_CONFIG.setup_exclusion_names)
     if not matched_tools:
-        return {"active_tools": []}
+        return {"active_tools": [], **cleared_pending}
 
     top_score = matched_tools[0].get("score", 0.0)
     top_tool = matched_tools[0]["name"]
@@ -139,4 +158,4 @@ def tool_retrieval_node(state: AgentState) -> Dict[str, Any]:
                 })
                 active_tools = active_tools[:DEFAULT_CONFIG.max_candidate_tools]
 
-    return {"active_tools": active_tools}
+    return {"active_tools": active_tools, **cleared_pending}

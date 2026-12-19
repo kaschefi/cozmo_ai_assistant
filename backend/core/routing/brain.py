@@ -192,6 +192,12 @@ async def stream_user_intent(
                             yield f"data: {json.dumps({'type': 'status', 'stage': 'tools_rag', 'title': 'TOOL VECTOR SEARCH', 'text': 'Searching tool embedding space...', 'step': 2})}\n\n"
 
                         elif node_name == "tool_retrieval_node":
+                            if node_data.get("is_sticky_followup") and node_data.get("next_route"):
+                                route = node_data.get("next_route")
+                                friendly = route.replace("_node", "").replace("_agent", "").replace("_", " ").title() + " Agent"
+                                yield f"data: {json.dumps({'type': 'status', 'stage': 'routed', 'title': 'FOLLOW-UP HANDOFF', 'text': f'Continuing with {friendly}...', 'step': 2, 'tool': route})}\n\n"
+                                yield f"data: {json.dumps({'type': 'status', 'stage': 'executing', 'title': 'EXECUTING AGENT', 'text': f'Calling {friendly}...', 'step': 3, 'tool': route})}\n\n"
+                                continue
                             tools = node_data.get("active_tools", [])
                             tool_names = [t.get("name", "") for t in tools if isinstance(t, dict)]
                             if tool_names:
