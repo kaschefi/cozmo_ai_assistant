@@ -23,7 +23,6 @@ import heapq
 import time
 from dataclasses import dataclass, field
 from typing import List, Tuple, Dict, Optional, Set, Any
-import numpy as np
 
 
 # Standard Cozmo Light Cube physical dimensions & safety constants

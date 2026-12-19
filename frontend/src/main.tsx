@@ -4,7 +4,12 @@ import './index.css'
 import App from './App.tsx'
 import { ThemeProvider } from './shared/context/ThemeContext'
 
-createRoot(document.getElementById('root')!).render(
+const rootElement = document.getElementById('root')
+if (!rootElement) {
+  throw new Error('Root element #root not found in document')
+}
+
+createRoot(rootElement).render(
   <StrictMode>
     <ThemeProvider>
       <App />

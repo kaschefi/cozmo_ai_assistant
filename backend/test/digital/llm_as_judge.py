@@ -10,7 +10,7 @@ def exact_match_evaluator(run, example) -> dict:
     # Connect directly to your local Ollama instance
     judge_llm = get_llm("JUDGE_LLM_MODEL", "llama3.1", temperature=0)
 
-    prompt = prompt = f"""
+    prompt = f"""
 You are an impartial evaluator for a Google Calendar assistant.
 
 Your job is ONLY to evaluate whether the assistant's final response satisfies the expected outcome.

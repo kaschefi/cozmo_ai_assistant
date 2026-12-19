@@ -338,9 +338,6 @@ class TwoLayerLayaTopKRouter:
     def route(self, query: str) -> dict:
         return self._predictor({"message": query})
 
-    def route(self, query: str) -> dict:
-        return self._predictor({"message": query})
-
 
 def test_two_layer_laya_topk_router_wp2():
     """Pytest / Test runner entrypoint for WP2."""

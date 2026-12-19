@@ -3,7 +3,7 @@ import math
 import queue
 import threading
 import uuid
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from typing import List, Dict, Optional, Tuple, Any, Union
 import numpy as np
 from PIL import Image

@@ -1,7 +1,6 @@
 import os
-import time
 import threading
-from typing import Optional, Tuple, Any
+from typing import Optional, Tuple
 import numpy as np
 from PIL import Image
 

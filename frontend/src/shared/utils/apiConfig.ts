@@ -37,18 +37,26 @@ export function getWsBaseUrl(): string {
 
 export function getMokaToken(): string {
   if (typeof window !== 'undefined') {
-    const saved = localStorage.getItem(TOKEN_STORAGE_KEY);
-    if (saved) return saved;
+    try {
+      const saved = localStorage.getItem(TOKEN_STORAGE_KEY);
+      if (saved) return saved;
+    } catch {
+      // Ignore storage access errors in restricted privacy contexts
+    }
   }
   return import.meta.env.VITE_MOKA_TOKEN || '';
 }
 
 export function setMokaToken(token: string): void {
   if (typeof window !== 'undefined') {
-    if (token) {
-      localStorage.setItem(TOKEN_STORAGE_KEY, token);
-    } else {
-      localStorage.removeItem(TOKEN_STORAGE_KEY);
+    try {
+      if (token) {
+        localStorage.setItem(TOKEN_STORAGE_KEY, token);
+      } else {
+        localStorage.removeItem(TOKEN_STORAGE_KEY);
+      }
+    } catch {
+      // Ignore storage access errors in restricted privacy contexts
     }
   }
 }

@@ -2,7 +2,6 @@ import asyncio
 import re
 import traceback
 import queue
-import threading
 
 # Try to import sounddevice natively
 try:

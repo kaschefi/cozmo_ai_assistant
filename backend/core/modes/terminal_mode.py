@@ -4,12 +4,10 @@ import socket
 import subprocess
 import time
 import threading
-from datetime import datetime
 from dotenv import load_dotenv
 from core.routing.layer1.semantic_layer import check_layer_1, initialize_router
 from core.routing.brain import process_user_intent
 import asyncio
-from actions.physical.speak import respond
 
 load_dotenv()
 
@@ -87,7 +85,7 @@ def animate_loading(done_event):
     i = 0
     while not done_event.is_set():
         # \r forces the terminal to overwrite the current line instead of making a new one
-        sys.stdout.write(f"\r{GRAY} Working on it {dots[i % 3]}{RESET}")
+        sys.stdout.write(f"\r{GRAY} Working on it {dots[i % len(dots)]}{RESET}")
         sys.stdout.flush()
         time.sleep(0.4)
         i += 1

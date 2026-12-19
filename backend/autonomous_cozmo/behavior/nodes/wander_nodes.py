@@ -1,5 +1,5 @@
 import time
-from typing import List, Dict, Tuple, Optional, Any
+from typing import List, Dict, Optional, Any
 from ..tree import Node, NodeStatus, Blackboard
 from ...motion import drive_to, arc_sweep, pose_tracker
 from ...vision.remind_engine import remind_engine

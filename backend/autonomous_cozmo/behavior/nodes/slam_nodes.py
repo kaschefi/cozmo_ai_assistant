@@ -1,4 +1,3 @@
-from typing import Optional
 from autonomous_cozmo.behavior.tree import Node, NodeStatus, Blackboard
 from autonomous_cozmo.vision.landmark_slam import landmark_slam
 

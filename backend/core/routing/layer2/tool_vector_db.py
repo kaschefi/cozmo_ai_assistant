@@ -7,7 +7,6 @@ from typing import List, Dict, Any, Optional, Literal
 from langchain_core.documents import Document
 from langchain_community.vectorstores import FAISS
 from core.routing.encoder import get_shared_encoder
-import numpy as np
 
 ToolSourceType = Literal["native", "mcp_dormant", "mcp_active"]
 

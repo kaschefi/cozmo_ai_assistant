@@ -1,6 +1,6 @@
 # core/routing/layer2/nodes/retrieval_nodes.py
 import sys
-from typing import Dict, Any, List
+from typing import Dict, Any
 
 from core.routing.layer2.config import DEFAULT_CONFIG
 from core.routing.layer2.heuristics import (

@@ -1,6 +1,6 @@
 import math
 import time
-from typing import List, Dict, Tuple, Optional, Any
+from typing import List, Dict, Optional, Any
 import pycozmo
 
 from core.hardware.connection import cozmo_manager

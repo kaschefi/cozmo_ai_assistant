@@ -457,7 +457,7 @@ export const Cozmo3DWorldMap: React.FC<Cozmo3DWorldMapProps> = ({
       }
     );
 
-    // 7b. Load Charger 3D Model (.mtl + .obj from 3DModel/Models/charger/OBJ)
+    // 7b. Load Charger 3D Model (.mtl + .obj from /models/charger/)
     const chargerMtlLoader = new MTLLoader();
     chargerMtlLoader.setPath('/models/charger/');
     chargerMtlLoader.setResourcePath('/models/charger/');

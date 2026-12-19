@@ -23,7 +23,7 @@ Features:
 import asyncio
 import math
 import time
-from typing import Callable, Dict, List, Optional, Tuple, Any, Union
+from typing import Callable, Dict, List, Optional, Tuple, Any
 import numpy as np
 from PIL import Image
 import pycozmo
