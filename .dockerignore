@@ -7,6 +7,8 @@
 .env
 .env.*
 !.env.example
+**/google_token.json
+backend/data/user_profile.md
 
 # Python
 __pycache__
@@ -39,9 +41,19 @@ frontend/coverage/
 .DS_Store
 Thumbs.db
 
-# Large local caches
+# Large local caches, models, media, and test artifacts
+backend/test/
 backend/data/*.db
-backend/data/*.sqlite
+backend/data/**/*.sqlite
+backend/data/**/*.sqlite3
+backend/data/**/.lock
 backend/data/cache/
+backend/data/mem0_qdrant/
+backend/data/.mem0/
+*.onnx
+*.bin
+*.wav
+*.mp4
+*.bak
 *.log
 

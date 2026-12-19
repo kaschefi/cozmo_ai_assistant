@@ -1,6 +1,6 @@
 # Moka AI Assistant — Read-Only Architectural Audit & Cleanup Plan
 
-> **Status:** Session 4 (Tier 2 — Medium Risk / M–L) complete & verified. Ready for **Session 5 (Tier 3 — High Risk / Security & Safety)**.  
+> **Status:** Session 5 (Tier 3 — High Risk / Security & Safety) complete & verified. Ready for **Session 6 (Tier 3 — High Risk / Architecture & WebGL)**.  
 > **Scope:** 533 total files (excluding `.git`, `node_modules`, `.venv`, caches, builds, `.agents`/`.agent`), organized into **34 logical chunks** across 4 domains (4–10 files per chunk where possible).  
 > **Ordering:** The actionable checklist in **Section 3** is strictly ordered from **Lowest Risk (`Low`) → Medium Risk (`Medium`) → Highest Risk (`High`)**, and within each risk tier from smallest effort (`XS`) to largest effort (`L`).
 
@@ -437,34 +437,34 @@ moka_ai_assistant/
 ### Tier 3 — High Risk (Security, Crashes, Deadlocks, Memory Leaks & God Files)
 
 #### Effort: XS (< 30 min each)
-- [ ] **[A6]** **BUG:** Fix `_extract_fallback_features()` duplicate `hist_b` (512-D → 384-D) in `backend/autonomous_cozmo/vision/dino_extractor.py:165-168`
-- [ ] **[A6]** **BUG:** Add missing `return len(to_del)` in `anchor_store.py:592-600`
-- [ ] **[A6]** **BUG:** Guard vector dimensions before `np.dot()` in `anchor_store.py:322,369`
-- [ ] **[T3]** **BUG:** Fix `BACKEND_DIR` off-by-one path in `backend/test/digital/test_local_cloud_toggle.py:5` and `test_web_api.py:6-8`
-- [ ] **[F1b]** Add root React `<ErrorBoundary>` in `frontend/src/App.tsx` / `main.tsx`
+- [x] **[A6]** **BUG:** Fix `_extract_fallback_features()` duplicate `hist_b` (512-D → 384-D) in `backend/autonomous_cozmo/vision/dino_extractor.py:165-168`
+- [x] **[A6]** **BUG:** Add missing `return len(to_del)` in `anchor_store.py:592-600`
+- [x] **[A6]** **BUG:** Guard vector dimensions before `np.dot()` in `anchor_store.py:322,369`
+- [x] **[T3]** **BUG:** Fix `BACKEND_DIR` off-by-one path in `backend/test/digital/test_local_cloud_toggle.py:5` and `test_web_api.py:6-8`
+- [x] **[F1b]** Add root React `<ErrorBoundary>` in `frontend/src/App.tsx` / `main.tsx`
 - [x] **[F3]** Add `isCancelled` guard to `CozmoDashboard.tsx:203-218` WebSocket reconnect
 - [x] **[F6]** Fix anonymous `resize` listener leaks in `ConstellationFieldBackground`, `GoldVeinsBackground`, `ParticleDriftBackground`
 - [ ] **[C2/C5]** Remove hardcoded fallback DB credential (`chat_history_db.py:16`, `router.py:87`) and hardcoded Azure endpoint (`memory_db.py:113`, `llm_factory.py:39`)
-- [ ] **[C2]** **SECURITY:** Stop logging full `self.pg_uri` (may contain password) in `chat_history_db.py:109`
-- [ ] **[C4]** **SECURITY:** Add `os.path.realpath` + `os.path.commonpath` traversal guard in `web_api.py:745-755` (`serve_spa()`)
-- [ ] **[C4]** Replace `os._exit(0)` in `cozmo_mode.py:44` with graceful shutdown signal
-- [ ] **[C5]** Remove global `warnings.filterwarnings("ignore")`, `logging.disable(logging.WARNING)`, and `tqdm` monkey-patch from `semantic_layer.py:9-21`
-- [ ] **[I1]** **SECURITY:** Change `ALLOW_LOCAL_DOCKER_BYPASS=${ALLOW_LOCAL_DOCKER_BYPASS:-true}` to `false` in `docker-compose.prod.yml:36` and add `:?` guards on `POSTGRES_PASSWORD` & `MOKA_ADMIN_TOKEN`
+- [x] **[C2]** **SECURITY:** Stop logging full `self.pg_uri` (may contain password) in `chat_history_db.py:109`
+- [x] **[C4]** **SECURITY:** Add `os.path.realpath` + `os.path.commonpath` traversal guard in `web_api.py:745-755` (`serve_spa()`)
+- [x] **[C4]** Replace `os._exit(0)` in `cozmo_mode.py:44` with graceful shutdown signal
+- [x] **[C5]** Remove global `warnings.filterwarnings("ignore")`, `logging.disable(logging.WARNING)`, and `tqdm` monkey-patch from `semantic_layer.py:9-21` *(removed global warning/logging disable; kept quiet `tqdm`)*
+- [x] **[I1]** **SECURITY:** Change `ALLOW_LOCAL_DOCKER_BYPASS=${ALLOW_LOCAL_DOCKER_BYPASS:-true}` to `false` in `docker-compose.prod.yml:36` and add `:?` guards on `POSTGRES_PASSWORD` & `MOKA_ADMIN_TOKEN`
 
 #### Effort: S (30 min–2 hr each)
 - [ ] **[C4]** **SECURITY:** Protect `/api/cozmo/*` & `/ws/cozmo/*` with `verify_moka_token`
-- [ ] **[C4]** **SECURITY:** Fix `X-Forwarded-For` spoofing in `web_api.py:160-165` (`get_client_ip()`)
+- [x] **[C4]** **SECURITY:** Fix `X-Forwarded-For` spoofing in `web_api.py:160-165` (`get_client_ip()`)
 - [ ] **[C4]** Fix `app.state.face` initialized with `None` before robot connects in `cozmo_mode.py:79`
 - [ ] **[C4]** Replace `shell=True` n8n spawn & `taskkill /IM node.exe` in `terminal_mode.py:42,74-78`
-- [ ] **[C7a]** **SECURITY:** Remove `shell=True` in `mcp_manager.py:163` and pass minimal allowlisted env vars instead of full `os.environ.copy()` (`:157`)
-- [ ] **[C7a]** **SECURITY:** Make `validate_workspace_path()` recursively inspect nested dicts/lists in `worker_nodes.py:482-498`
-- [ ] **[A1]** Replace synchronous `os.system(...)` & blocking calls in `async def setup_gaming` (`setups.py:40-48`)
+- [x] **[C7a]** **SECURITY:** Remove `shell=True` in `mcp_manager.py:163` and pass minimal allowlisted env vars instead of full `os.environ.copy()` (`:157`)
+- [x] **[C7a]** **SECURITY:** Make `validate_workspace_path()` recursively inspect nested dicts/lists in `worker_nodes.py:482-498`
+- [x] **[A1]** Replace synchronous `os.system(...)` & blocking calls in `async def setup_gaming` (`setups.py:40-48`)
 - [ ] **[A2]** Tighten fragile `refusal_indicators` heuristic in `calendar_agent.py:368-396`
 - [ ] **[A3]** Offload blocking `time.sleep`/motor calls from `async def` functions in `movement.py`
 - [ ] **[A6]** Move `cv2.imshow`/`waitKey` out of background worker thread in `remind_engine.py:276-278`
 - [ ] **[F2]** Standardize auth headers across all frontend API calls via single `apiFetch` helper
 - [ ] **[F3]** Fix `SemanticGridMap.tsx` DPR/container hit-testing, non-passive wheel listener, and drag-vs-click threshold; fix `Cozmo3DWorldMap.tsx` orbit-drag vs click conflict
-- [ ] **[I1]** **SECURITY:** Harden `.dockerignore` (exclude `**/google_token.json`, `backend/data/user_profile.md`, nested `storage.sqlite`, `backend/test/`, `*.onnx`, `*.bin`, `*.wav`, `*.mp4`, `3DModel/`)
+- [x] **[I1]** **SECURITY:** Harden `.dockerignore` (exclude `**/google_token.json`, `backend/data/user_profile.md`, nested `storage.sqlite`, `backend/test/`, `*.onnx`, `*.bin`, `*.wav`, `*.mp4`, `3DModel/`)
 
 #### Effort: M–L (2 hr–1+ day each)
 - [ ] **[A2]** **SECURITY:** Sandbox LLM-generated Python in `code_executor.py:25-49` + use unique temp files + `with open()`

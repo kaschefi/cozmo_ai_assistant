@@ -39,13 +39,17 @@ async def setup_gaming(mute: bool = False):
     """Launches gaming applications like Steam and Discord."""
     await respond("Launching gaming setup...", mute=mute)
     try:
+        import subprocess
         # os.startfile is the most native way to open URIs and apps on Windows
-        os.startfile("steam://")
-        os.startfile("steam://rungameid/730")
-        # Launch Discord
+        await asyncio.to_thread(os.startfile, "steam://")
+        await asyncio.to_thread(os.startfile, "steam://rungameid/730")
+        # Launch Discord without invoking a shell
         discord_path = os.path.expandvars(r"%LocalAppData%\Discord\Update.exe")
-        # We pass the arguments as a separate string if needed, or just launch the update executable
-        os.system(f'"{discord_path}" --processStart Discord.exe')
+        await asyncio.to_thread(
+            subprocess.Popen,
+            [discord_path, "--processStart", "Discord.exe"],
+            shell=False,
+        )
         msg = "Gaming setup launched successfully."
         await respond(msg, mute=mute)
         return msg

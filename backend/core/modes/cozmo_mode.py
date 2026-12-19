@@ -45,7 +45,9 @@ def start_console_input_loop(loop: asyncio.AbstractEventLoop):
 
             if command.lower() in ['quit', 'exit', 'q']:
                 print(f"{GRAY}Shutting down Cozmo server...{RESET}")
-                os._exit(0)
+                import signal
+                signal.raise_signal(signal.SIGTERM)
+                break
 
             print(f"{GRAY}Processing typed command: \"{command}\"...{RESET}")
 

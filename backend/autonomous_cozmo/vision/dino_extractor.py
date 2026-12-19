@@ -163,7 +163,6 @@ class DINOExtractor:
                 feats.extend(hist_r)
                 feats.extend(hist_g)
                 feats.extend(hist_b)
-                feats.extend(hist_b)
 
         vec = np.array(feats, dtype=np.float32)
         norm = np.linalg.norm(vec)

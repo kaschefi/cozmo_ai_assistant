@@ -54,6 +54,42 @@ def validate_workspace_path(path_val: str, project_root: str) -> tuple[bool, str
         return False, p
 
 
+_SINGULAR_PATH_KEYS = frozenset({
+    "path", "directory", "file_path", "target", "source", "destination", "filepath", "dir",
+})
+_LIST_PATH_KEYS = frozenset({
+    "paths", "files", "directories", "targets", "sources", "destinations",
+})
+
+
+def validate_arguments_paths(obj, project_root: str, parent_key: str = "") -> tuple[bool, str]:
+    """Recursively validates and normalizes path fields inside nested tool argument dicts/lists."""
+    if isinstance(obj, dict):
+        for k, v in obj.items():
+            k_lower = str(k).lower()
+            if isinstance(v, str) and k_lower in _SINGULAR_PATH_KEYS:
+                ok, resolved = validate_workspace_path(v, project_root)
+                if not ok:
+                    return False, resolved
+                obj[k] = resolved
+            else:
+                ok, resolved = validate_arguments_paths(v, project_root, k_lower)
+                if not ok:
+                    return False, resolved
+    elif isinstance(obj, list):
+        for idx, item in enumerate(obj):
+            if isinstance(item, str) and parent_key in _LIST_PATH_KEYS:
+                ok, resolved = validate_workspace_path(item, project_root)
+                if not ok:
+                    return False, resolved
+                obj[idx] = resolved
+            else:
+                ok, resolved = validate_arguments_paths(item, project_root, parent_key)
+                if not ok:
+                    return False, resolved
+    return True, ""
+
+
 def is_external_system_path_query(text: str) -> bool:
     r"""
     Detects if the user query is asking to inspect, read, list, or manipulate files
@@ -480,19 +516,15 @@ def execute_tool_node(state: AgentState):
                 ]
             }
 
-        path_keys = ["path", "directory", "file_path", "target", "source", "destination"]
-        for key in path_keys:
-            if isinstance(arguments, dict) and key in arguments and isinstance(arguments[key], str):
-                is_valid, resolved_p = validate_workspace_path(arguments[key], project_root)
-                if not is_valid:
-                    return {
-                        "messages": [
-                            AIMessage(
-                                content="For security and privacy, I am restricted to my own workspace folder (`moka_ai_assistant`) and cannot access other folders on your system."
-                            )
-                        ]
-                    }
-                arguments[key] = resolved_p
+        is_valid, _ = validate_arguments_paths(arguments, project_root)
+        if not is_valid:
+            return {
+                "messages": [
+                    AIMessage(
+                        content="For security and privacy, I am restricted to my own workspace folder (`moka_ai_assistant`) and cannot access other folders on your system."
+                    )
+                ]
+            }
 
         # Gate 2 HITL: For mutating MCP tools, require human approval with arguments before execution
         is_mutating = bool(tool_meta.get("is_mutating", False))

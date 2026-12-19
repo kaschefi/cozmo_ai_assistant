@@ -333,6 +333,8 @@ class VisualAnchorStore:
 
             for label, anchor in self._anchors.items():
                 anchor_vec = anchor.get_numpy_vector()
+                if anchor_vec.shape != feat_norm.shape:
+                    continue
                 sim = float(np.dot(feat_norm, anchor_vec))
                 threshold = min_similarity if min_similarity is not None else anchor.confidence_threshold
 
@@ -373,6 +375,8 @@ class VisualAnchorStore:
 
             for label, anchor in self._anchors.items():
                 anchor_vec = anchor.get_numpy_vector()
+                if anchor_vec.ndim != 1 or anchor_vec.shape[0] != dim:
+                    continue
                 # Compute dot product across all grid patches (grid_h, grid_w)
                 sim_map = np.dot(patch_tokens_grid, anchor_vec)
                 threshold = max(min_patch_similarity, anchor.confidence_threshold)
@@ -590,6 +594,8 @@ class VisualAnchorStore:
             to_del = [k for k, v in self._obstacles.items() if now - v.last_seen > max_age_s]
             for k in to_del:
                 del self._obstacles[k]
+            return len(to_del)
+
     def ensure_default_charger(
         self,
         robot_pose: Tuple[float, float, float] = (0.0, 0.0, 0.0),

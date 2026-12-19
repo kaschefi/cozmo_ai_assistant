@@ -1,12 +1,8 @@
 # core/routing/layer1/semantic_layer.py
 import importlib
 import pkgutil
-import logging
-import warnings
 
-# Suppress all python warnings and disable log levels below ERROR globally
-warnings.filterwarnings("ignore")
-logging.disable(logging.WARNING)
+# Keep global Python warnings and logging intact; only quiet noisy progress bars below.
 
 # Silently disable all tqdm progress bars (e.g. from FastEmbed/Hugging Face downloads)
 try:

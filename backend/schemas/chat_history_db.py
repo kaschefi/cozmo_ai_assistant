@@ -106,7 +106,10 @@ class ChatHistoryDatabase:
                         ON chat_messages(session_id, created_at);
                     """)
             self.use_postgres = True
-            print(f"[ChatHistoryDB] Connected to PostgreSQL at {self.pg_uri}. Chat history is persistently stored in DB.")
+            from urllib.parse import urlparse
+            parsed_pg = urlparse(self.pg_uri)
+            safe_target = f"{parsed_pg.hostname or 'localhost'}:{parsed_pg.port or 5432}{parsed_pg.path}"
+            print(f"[ChatHistoryDB] Connected to PostgreSQL at {safe_target}. Chat history is persistently stored in DB.")
             self.prune_expired_sessions()
             return
         except Exception as e:

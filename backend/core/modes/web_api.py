@@ -149,10 +149,11 @@ default_origins = [
 env_origins = [o.strip() for o in os.getenv("ALLOWED_ORIGINS", "").split(",") if o.strip()]
 allowed_origins = list(set(default_origins + env_origins))
 
+_allow_all_origins = "*" in allowed_origins
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=allowed_origins if "*" not in allowed_origins else ["*"],
-    allow_credentials=True,
+    allow_origins=["*"] if _allow_all_origins else allowed_origins,
+    allow_credentials=not _allow_all_origins,
     allow_methods=["*"],
     allow_headers=["*"],
 )
@@ -161,10 +162,12 @@ api_key_header = APIKeyHeader(name="X-Moka-Token", auto_error=False)
 
 
 def get_client_ip(request: Request) -> str:
-    """Extract real client IP taking reverse proxy headers (X-Forwarded-For) into account."""
-    forwarded = request.headers.get("X-Forwarded-For")
-    if forwarded:
-        return forwarded.split(",")[0].strip()
+    """Extract real client IP. Only trusts X-Forwarded-For when TRUST_PROXY_HEADERS=true."""
+    trust_proxy = os.getenv("TRUST_PROXY_HEADERS", "false").lower() in ("true", "1")
+    if trust_proxy:
+        forwarded = request.headers.get("X-Forwarded-For")
+        if forwarded:
+            return forwarded.split(",")[0].strip()
     return request.client.host if request.client else ""
 
 
@@ -780,9 +783,13 @@ if os.path.isdir(FRONTEND_DIST):
         if full_path.startswith("api/") or full_path.startswith("ws/"):
             raise HTTPException(status_code=404, detail="Endpoint not found")
 
-        target_file = os.path.join(FRONTEND_DIST, full_path)
-        if full_path and os.path.isfile(target_file):
-            return FileResponse(target_file)
+        if full_path:
+            dist_root = os.path.realpath(FRONTEND_DIST)
+            target_file = os.path.realpath(os.path.join(dist_root, full_path))
+            if os.path.commonpath([dist_root, target_file]) != dist_root:
+                raise HTTPException(status_code=403, detail="Access denied")
+            if os.path.isfile(target_file):
+                return FileResponse(target_file)
 
         index_file = os.path.join(FRONTEND_DIST, "index.html")
         if os.path.isfile(index_file):

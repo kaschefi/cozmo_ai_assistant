@@ -4,7 +4,7 @@ import sys
 # Ensure both workspace root and backend directory are in the Python search path
 # so that imports resolve correctly when run directly
 TEST_DIR = os.path.dirname(os.path.abspath(__file__))
-BACKEND_DIR = os.path.dirname(TEST_DIR)
+BACKEND_DIR = os.path.dirname(os.path.dirname(TEST_DIR))
 WORKSPACE_DIR = os.path.dirname(BACKEND_DIR)
 
 if WORKSPACE_DIR not in sys.path:

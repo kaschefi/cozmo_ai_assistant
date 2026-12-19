@@ -139,15 +139,21 @@ class MCPClientManager:
                 args.append(project_root)
             else:
                 args.append(a)
-        env_vars = os.environ.copy()
+        # Pass only minimal runtime environment + explicitly declared server env_vars
+        base_env_allowlist = (
+            "PATH", "PATHEXT", "SYSTEMROOT", "COMSPEC", "TEMP", "TMP",
+            "HOME", "USERPROFILE", "APPDATA", "LOCALAPPDATA", "NODE_ENV",
+        )
+        declared_env_vars = config.get("env_vars", [])
+        env_vars = {
+            k: v for k, v in os.environ.items()
+            if k in base_env_allowlist or k in declared_env_vars
+        }
 
         # Check required env vars
-        missing_vars = [v for v in config.get("env_vars", []) if not os.getenv(v)]
+        missing_vars = [v for v in declared_env_vars if not os.getenv(v)]
         if missing_vars:
             print(f"[MCPClientManager Warning] Server '{pack_id}' requires missing env vars: {missing_vars}")
-
-        # Construct spawn arguments for Windows compatibility
-        extra_spawn_args = {"shell": True} if sys.platform == "win32" else {}
 
         if not MCP_AVAILABLE:
             raise RuntimeError("mcp Python SDK is not installed. Please install 'mcp' package.")
@@ -156,7 +162,6 @@ class MCPClientManager:
             command=cmd,
             args=args,
             env=env_vars,
-            extra_spawn_args=extra_spawn_args
         )
 
         exit_stack = AsyncExitStack()
