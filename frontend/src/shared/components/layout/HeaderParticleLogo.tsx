@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState, useCallback, useMemo } from 'react';
-import { clearTabActiveSession } from '../../../features/chat/services/chatHistory';
+import { clearTabActiveSession } from '../../utils/sessionStorage';
 import { useTheme } from '../../../shared/context/ThemeContext';
 
 // =========================================================================
@@ -289,6 +289,12 @@ export const HeaderParticleLogo: React.FC<HeaderParticleLogoProps> = ({
     canvas.width = logicalW * dpr;
     canvas.height = logicalH * dpr;
 
+    let cachedCssColor = getComputedStyle(document.documentElement).getPropertyValue('--particle-rgb').trim();
+    const themeObserver = new MutationObserver(() => {
+      cachedCssColor = getComputedStyle(document.documentElement).getPropertyValue('--particle-rgb').trim();
+    });
+    themeObserver.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+
     // --- 4. Animation Render Loop ---
     const render = (now: number = performance.now()) => {
       const rawDelta = (now - lastTimestamp) / 1000;
@@ -301,10 +307,9 @@ export const HeaderParticleLogo: React.FC<HeaderParticleLogoProps> = ({
       ctx.scale(dpr, dpr);
       ctx.clearRect(0, 0, logicalW, logicalH);
 
-      // Dynamically resolve theme color from index.css or active theme (matches home page ParticleCanvas)
-      const cssColor = getComputedStyle(document.documentElement).getPropertyValue('--particle-rgb').trim();
+      // Resolve cached theme color (updated via MutationObserver on data-theme)
       const activeTheme = themeRef.current;
-      const rgb = cssColor || (activeTheme === 'royal' ? '234, 179, 8' : activeTheme === 'it' ? '18, 165, 116' : '0, 243, 255');
+      const rgb = cachedCssColor || (activeTheme === 'royal' ? '234, 179, 8' : activeTheme === 'it' ? '18, 165, 116' : '0, 243, 255');
 
       // Periodic natural blinking
       if (blinkTimer > 0) {
@@ -444,6 +449,7 @@ export const HeaderParticleLogo: React.FC<HeaderParticleLogoProps> = ({
       if (container) {
         container.removeEventListener('mouseleave', handleMouseLeave);
       }
+      themeObserver.disconnect();
       if (animationFrameId.current) {
         cancelAnimationFrame(animationFrameId.current);
       }

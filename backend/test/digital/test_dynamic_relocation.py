@@ -114,6 +114,9 @@ class TestDynamicRelocation(unittest.TestCase):
             smoothing_alpha=0.75,
         )
         self.assertIsNotNone(updated)
+        self.assertGreater(updated.estimated_x, -100.0)
+        self.assertAlmostEqual(updated.estimated_x, 80.0, delta=0.1)
+        self.assertAlmostEqual(updated.estimated_y, 15.0, delta=0.1)
     def test_locked_charger_does_not_relocate(self):
         """When an anchor is locked, update_or_relocate_anchor and update_anchor_pose must not alter coordinates."""
         dummy_vec = np.ones((384,), dtype=np.float32)

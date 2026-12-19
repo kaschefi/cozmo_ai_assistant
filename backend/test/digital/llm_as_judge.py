@@ -70,9 +70,12 @@ Score:
 """
 
     try:
+        import re
         judge_response = judge_llm.invoke(prompt).content.strip()
-        # Clean out any accidental text characters to extract only the digits
-        numeric_score = int(''.join(filter(str.isdigit, judge_response)))
+        match = re.search(r"\b(\d{1,3})\b", judge_response)
+        if not match:
+            raise ValueError(f"No numeric score found in: {judge_response!r}")
+        numeric_score = max(0, min(100, int(match.group(1))))
         scaled_score = numeric_score / 100.0
     except Exception as e:
         print(f"Ollama Judge Parsing Error: {e}")

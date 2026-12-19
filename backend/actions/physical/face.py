@@ -16,12 +16,21 @@ class FaceLibrary:
     def _get_base_canvas(self):
         return Image.new('1', (self.width, self.height), 0)
 
-    def act_timer(self, time_str):
+    def _prepare_canvas(self, enable_procedural: bool = False):
+        cli = self.cli
+        if cli is None:
+            return None, None
         try:
-            self.cli.enable_procedural_face(False)
+            cli.enable_procedural_face(enable_procedural)
         except Exception:
             pass
         img = self._get_base_canvas()
+        return cli, img
+
+    def act_timer(self, time_str):
+        cli, img = self._prepare_canvas(False)
+        if cli is None:
+            return
         draw = ImageDraw.Draw(img)
 
         try:
@@ -38,7 +47,7 @@ class FaceLibrary:
         # Draw the big centered time text on the right
         draw.text((60, 4), time_str, font=font, fill=1)
         
-        self.cli.display_image(img)
+        cli.display_image(img)
 
     def act_weather(self, temp, condition):
         """
@@ -47,11 +56,9 @@ class FaceLibrary:
         - Center: Open, divider-free layout
         - Right Side: Custom-drawn, enlarged thematic pixel icon
         """
-        try:
-            self.cli.enable_procedural_face(False)
-        except Exception:
-            pass
-        img = self._get_base_canvas()
+        cli, img = self._prepare_canvas(False)
+        if cli is None:
+            return
         draw = ImageDraw.Draw(img)
 
         # Load system fonts
@@ -138,15 +145,13 @@ class FaceLibrary:
             draw.line((cx-10, cy, cx+10, cy), fill=1, width=1)
             draw.line((cx-16, cy+6, cx+16, cy+6), fill=1, width=1)
 
-        self.cli.display_image(img)
+        cli.display_image(img)
 
     def act_thinking(self):
         """Draws a beautiful thinking screen on 128x32 OLED"""
-        try:
-            self.cli.enable_procedural_face(False)
-        except Exception:
-            pass
-        img = self._get_base_canvas()
+        cli, img = self._prepare_canvas(False)
+        if cli is None:
+            return
         draw = ImageDraw.Draw(img)
         try:
             font = ImageFont.truetype("arial.ttf", 10)
@@ -160,15 +165,13 @@ class FaceLibrary:
             draw.rectangle((15, 4, 113, 28), outline=1, width=1)
             
         draw.text((36, 10), "THINKING...", font=font, fill=1)
-        self.cli.display_image(img)
+        cli.display_image(img)
 
     def act_reset(self):
         """Returns Cozmo to his standard eyes by drawing them customly (bypasses missing anim group errors)"""
-        try:
-            self.cli.enable_procedural_face(True)
-        except Exception:
-            pass
-        img = self._get_base_canvas()
+        cli, img = self._prepare_canvas(True)
+        if cli is None:
+            return
         draw = ImageDraw.Draw(img)
         
         # Left eye capsule (with rounded rectangle fallback)
@@ -179,4 +182,4 @@ class FaceLibrary:
             draw.rectangle((32, 6, 52, 26), fill=1)
             draw.rectangle((76, 6, 96, 26), fill=1)
         
-        self.cli.display_image(img)
+        cli.display_image(img)

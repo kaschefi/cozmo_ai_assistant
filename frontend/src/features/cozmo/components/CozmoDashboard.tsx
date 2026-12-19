@@ -169,17 +169,24 @@ export const CozmoDashboard: React.FC<CozmoDashboardProps> = ({
   useEffect(() => {
     let ws: WebSocket | null = null;
     let reconnectTimeout: ReturnType<typeof setTimeout> | null = null;
+    let isCancelled = false;
 
     const connectWs = () => {
+      if (isCancelled) return;
       ws = new WebSocket(wsUrl);
       wsRef.current = ws;
 
       ws.onopen = () => {
+        if (isCancelled) {
+          ws?.close();
+          return;
+        }
         setWsConnected(true);
         setStatusMessage('Telemetry Stream Active (20Hz WebSocket)');
       };
 
       ws.onmessage = (event) => {
+        if (isCancelled) return;
         try {
           const data = JSON.parse(event.data);
           // If user explicitly forced disconnect, prevent stale backend loops from resurrecting is_connected
@@ -204,12 +211,14 @@ export const CozmoDashboard: React.FC<CozmoDashboardProps> = ({
       };
 
       ws.onclose = () => {
+        if (isCancelled) return;
         setWsConnected(false);
         setStatusMessage('Telemetry stream offline. Reconnecting...');
         reconnectTimeout = setTimeout(connectWs, 2000);
       };
 
       ws.onerror = () => {
+        if (isCancelled) return;
         setWsConnected(false);
       };
     };
@@ -217,8 +226,9 @@ export const CozmoDashboard: React.FC<CozmoDashboardProps> = ({
     connectWs();
 
     return () => {
-      if (ws) ws.close();
+      isCancelled = true;
       if (reconnectTimeout) clearTimeout(reconnectTimeout);
+      if (ws) ws.close();
     };
   }, [wsUrl]);
 

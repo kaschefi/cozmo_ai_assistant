@@ -144,7 +144,12 @@ def weather_node(state: AgentState):
                     except Exception:
                         pass
                 
-                asyncio.create_task(draw_weather_loop())
+                try:
+                    loop = asyncio.get_running_loop()
+                    loop.create_task(draw_weather_loop())
+                except RuntimeError:
+                    # Called from a synchronous worker thread with no running event loop
+                    pass
         except Exception as e:
             print(f"Error drawing weather on face: {e}")
     

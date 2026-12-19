@@ -111,10 +111,11 @@ export const ConstellationFieldBackground: React.FC<ConstellationFieldProps> = (
     window.addEventListener('mousemove', handleMouseMove, { passive: true });
     window.addEventListener('mouseleave', handleMouseLeave, { passive: true });
     window.addEventListener('scroll', handleScroll, { passive: true });
-    window.addEventListener('resize', () => {
+    const handleResize = () => {
       resize();
       initParticles();
-    });
+    };
+    window.addEventListener('resize', handleResize);
 
     resize();
     initParticles();
@@ -241,7 +242,7 @@ export const ConstellationFieldBackground: React.FC<ConstellationFieldProps> = (
       window.removeEventListener('mousemove', handleMouseMove);
       window.removeEventListener('mouseleave', handleMouseLeave);
       window.removeEventListener('scroll', handleScroll);
-      window.removeEventListener('resize', resize);
+      window.removeEventListener('resize', handleResize);
     };
   }, [baseOpacity, maxOpacity, linkDistance, particleCount, strokeWidth]);
 

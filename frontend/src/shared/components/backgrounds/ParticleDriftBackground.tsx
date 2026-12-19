@@ -86,12 +86,21 @@ export const ParticleDriftBackground: React.FC<ParticleDriftProps> = ({
       mouse.y = -1000;
     };
 
-    window.addEventListener('mousemove', handleMouseMove, { passive: true });
-    window.addEventListener('mouseleave', handleMouseLeave, { passive: true });
-    window.addEventListener('resize', () => {
+    const handleResize = () => {
       resize();
       initParticles();
+    };
+    let cssParticleRgb =
+      getComputedStyle(document.documentElement).getPropertyValue('--particle-rgb').trim() || '18, 165, 116';
+    const themeObserver = new MutationObserver(() => {
+      cssParticleRgb =
+        getComputedStyle(document.documentElement).getPropertyValue('--particle-rgb').trim() || '18, 165, 116';
     });
+    themeObserver.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+
+    window.addEventListener('mousemove', handleMouseMove, { passive: true });
+    window.addEventListener('mouseleave', handleMouseLeave, { passive: true });
+    window.addEventListener('resize', handleResize);
 
     resize();
     initParticles();
@@ -99,9 +108,6 @@ export const ParticleDriftBackground: React.FC<ParticleDriftProps> = ({
     function draw() {
       if (!ctx) return;
       ctx.clearRect(0, 0, width, height);
-
-      // Dynamically resolve particle color from index.css or fallback
-      const cssParticleRgb = getComputedStyle(document.documentElement).getPropertyValue('--particle-rgb').trim() || '18, 165, 116';
 
       // Interactive Nodes (ASCII)
       ctx.font = '12px ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace';
@@ -182,8 +188,10 @@ export const ParticleDriftBackground: React.FC<ParticleDriftProps> = ({
 
     return () => {
       cancelAnimationFrame(animId);
+      themeObserver.disconnect();
       window.removeEventListener('mousemove', handleMouseMove);
       window.removeEventListener('mouseleave', handleMouseLeave);
+      window.removeEventListener('resize', handleResize);
     };
   }, [nodeCount, primaryColor]);
 

@@ -1,6 +1,6 @@
 import React, { createContext, useContext, useEffect, useState } from 'react';
 
-export type ThemeId = string;
+export type ThemeId = 'default' | 'black-ice' | 'royal' | 'it';
 
 export interface ThemeOption {
   id: ThemeId;

@@ -198,11 +198,12 @@ export const GoldVeinsBackground: React.FC<GoldVeinsProps> = ({
     window.addEventListener('mousemove', handleMouseMove, { passive: true });
     window.addEventListener('mouseleave', handleMouseLeave, { passive: true });
     window.addEventListener('scroll', handleScroll, { passive: true });
-    window.addEventListener('resize', () => {
+    const handleResize = () => {
       resize();
       generateVeins();
       initFlecks();
-    });
+    };
+    window.addEventListener('resize', handleResize);
 
     resize();
     generateVeins();
@@ -326,7 +327,7 @@ export const GoldVeinsBackground: React.FC<GoldVeinsProps> = ({
       window.removeEventListener('mousemove', handleMouseMove);
       window.removeEventListener('mouseleave', handleMouseLeave);
       window.removeEventListener('scroll', handleScroll);
-      window.removeEventListener('resize', resize);
+      window.removeEventListener('resize', handleResize);
     };
   }, [baseOpacity, maxOpacity]);
 

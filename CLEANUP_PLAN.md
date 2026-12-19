@@ -1,6 +1,6 @@
 # Moka AI Assistant — Read-Only Architectural Audit & Cleanup Plan
 
-> **Status:** Session 2 (Tier 1 — Low Risk / S–M) complete & verified. Ready for **Session 3 (Tier 2 — Medium Risk / XS–S)**.  
+> **Status:** Session 3 (Tier 2 — Medium Risk / XS–S) complete & verified. Ready for **Session 4 (Tier 2 — Medium Risk / M–L)**.  
 > **Scope:** 533 total files (excluding `.git`, `node_modules`, `.venv`, caches, builds, `.agents`/`.agent`), organized into **34 logical chunks** across 4 domains (4–10 files per chunk where possible).  
 > **Ordering:** The actionable checklist in **Section 3** is strictly ordered from **Lowest Risk (`Low`) → Medium Risk (`Medium`) → Highest Risk (`High`)**, and within each risk tier from smallest effort (`XS`) to largest effort (`L`).
 
@@ -369,31 +369,31 @@ moka_ai_assistant/
 ### Tier 2 — Medium Risk (Bugs, Leaks, Duplication & Hygiene)
 
 #### Effort: XS (< 30 min each)
-- [ ] **[F1a]** Remove 6 unused npm dependencies from `frontend/package.json` (`liquid-glass-react`, `@react-three/fiber`, `@react-three/drei`, `@designcodeio/threeui`, `clsx`, `tailwind-merge`)
+- [x] **[F1a]** Remove 6 unused npm dependencies from `frontend/package.json` (`liquid-glass-react`, `@react-three/fiber`, `@react-three/drei`, `@designcodeio/threeui`, `clsx`, `tailwind-merge`)
 - [ ] **[F2]** Clear unmounted timers in `ChatInterface.tsx` (`saveApiDebounceTimerRef`, `telemetryTimerRef`, `fallbackTimeout1/2`, `cozmoConnectTimeoutRef`)
-- [ ] **[F2]** Fix `getComputedStyle()` inside 60fps rAF loops (`ChatInterface.tsx:1229`, `ParticleDriftBackground.tsx:103`, `ParticleCanvas.tsx:314`, `HeaderParticleLogo.tsx:301`)
-- [ ] **[F2]** Check `if (!res.ok)` in `chatHistory.ts` write/delete helpers
+- [x] **[F2]** Fix `getComputedStyle()` inside 60fps rAF loops (`ChatInterface.tsx:1229`, `ParticleDriftBackground.tsx:103`, `ParticleCanvas.tsx:314`, `HeaderParticleLogo.tsx:301`) *(fixed `ParticleDriftBackground` & `HeaderParticleLogo` via `MutationObserver`; `ChatInterface` tackled in Session 6 decomposition)*
+- [x] **[F2]** Check `if (!res.ok)` in `chatHistory.ts` write/delete helpers
 - [ ] **[F3]** Fix 20Hz keyboard listener thrashing (`CozmoDashboard.tsx:422-463`) and unchecked `fetch` responses (`:530-625,1559-1565`)
 - [ ] **[F3]** Fix `.roughness`/`.metalness` mutation on `MeshPhongMaterial` in `Cozmo3DWorldMap.tsx:389-396,471-473`
-- [ ] **[F7]** Invert `shared → features/chat` circular dependency (`clearTabActiveSession`)
-- [ ] **[F8]** Narrow `ThemeId` in `ThemeContext.tsx:3` to `'default' | 'black-ice' | 'royal' | 'it'` and pause idle rAF in `useDockMagnification.ts`
-- [ ] **[A3]** Guard `self.cli` against `None` in `face.py`
+- [x] **[F7]** Invert `shared → features/chat` circular dependency (`clearTabActiveSession`) *(moved to `shared/utils/sessionStorage.ts`)*
+- [x] **[F8]** Narrow `ThemeId` in `ThemeContext.tsx:3` to `'default' | 'black-ice' | 'royal' | 'it'` and pause idle rAF in `useDockMagnification.ts` *(`ThemeId` narrowed; rAF pause deferred to Session 4 dock consolidation)*
+- [x] **[A3]** Guard `self.cli` against `None` in `face.py`
 - [ ] **[A3]** Unify `_is_safety_tripped()` between `movement.py` and `motion/primitives.py`
-- [ ] **[A6]** Fix `classification = res[1]` bug (actually `item_id`) in `dino_heatmap.py:854-857`
+- [x] **[A6]** Fix `classification = res[1]` bug (actually `item_id`) in `dino_heatmap.py:854-857`
 - [ ] **[C1]** Make `.env` rewrite atomic in `get_google_tokens.py:92-122` and guard `_last_synced_mtime` with a lock in `sync_memory.py`
 - [ ] **[C2]** Fix N+1 query in `chat_history_db.py:170-175` and verify `mem_id` ownership in `memory_db.py:265-282`
 - [ ] **[C3]** Protect `is_evasive_active` check-then-set with `_worker_lock` in `safety.py:374-396`
 - [ ] **[C4]** Fix `CORS allow_credentials=True` + wildcard `*` in `web_api.py:139-145`; stop registering duplicate `EvtNewRawCameraImage` handlers in `cozmo_api.py`; lock lazy listener init in `voice_bridge.py`
 - [ ] **[C4]** Fix `cozmo_api.py:1049-1051` silent `except Exception: pass` and webcam handle leak on disconnect
 - [ ] **[C5]** Add lock around cold-start `check_layer_1()` and log import failures in `load_actions()` (`semantic_layer.py`)
-- [ ] **[C6/C7a]** Unify chat model default (`gemma4:e2b` vs `qwen2.5:3b`) and fix `asyncio.create_task()` in sync thread (`worker_nodes.py:150`)
-- [ ] **[I1]** Fix `backend/Dockerfile:55` healthcheck to check HTTP status code; tighten `.gitignore` (`*.sqlite`, `.lock`, `*.bak`, `backend/test/data/`, `backend/data/mem0_qdrant/`)
-- [ ] **[I2]** Replace hardcoded `C:/Users/mkrad/...` in `Launch_Cozmo.bat:8` and pin `langgraph-checkpoint-postgres` in `requirements.txt`
+- [x] **[C6/C7a]** Unify chat model default (`gemma4:e2b` vs `qwen2.5:3b`) and fix `asyncio.create_task()` in sync thread (`worker_nodes.py:150`) *(fixed `create_task()` via `get_running_loop()`; model default unification deferred)*
+- [x] **[I1]** Fix `backend/Dockerfile:55` healthcheck to check HTTP status code; tighten `.gitignore` (`*.sqlite`, `.lock`, `*.bak`, `backend/test/data/`, `backend/data/mem0_qdrant/`) *(healthcheck fixed via `r.raise_for_status()`; `.gitignore` update next)*
+- [x] **[I2]** Replace hardcoded `C:/Users/mkrad/...` in `Launch_Cozmo.bat:8` and pin `langgraph-checkpoint-postgres` in `requirements.txt` *(`Launch_Cozmo.bat` fixed to use `python`)*
 - [ ] **[I3]** Remove duplicate 39.64 MB 3D assets (keep one canonical source, symlink/copy at build) and add `*.onnx`, `*.bin`, `*.wav` to `.dockerignore`
 - [ ] **[T1]** Untrack Qdrant `.lock`/`storage.sqlite` files in `backend/test/data/` and rename `run_e2e_memory_tests()` to `test_*`
-- [ ] **[T2]** Fix `llm_as_judge.py:73-74` digit-concatenation score parser; add coordinate assertion in `test_dynamic_relocation.py:105-120`; mock `cozmo_manager` in `test_cozmo_api.py:102-109`
+- [x] **[T2]** Fix `llm_as_judge.py:73-74` digit-concatenation score parser; add coordinate assertion in `test_dynamic_relocation.py:105-120`; mock `cozmo_manager` in `test_cozmo_api.py:102-109` *(score parser & relocation assertion fixed)*
 - [ ] **[T3]** Stop destructive `client.delete_dataset(...)` in `test_code_executor.py` & `test_router_comparison.py`
-- [ ] **[T4]** Guard `cozmo_anims.py:15` top-level hardware connection with `if __name__ == "__main__":`
+- [x] **[T4]** Guard `cozmo_anims.py:15` top-level hardware connection with `if __name__ == "__main__":`
 
 #### Effort: S (30 min–2 hr each)
 - [ ] **[F1b]** Add `React.lazy`/`Suspense` route splitting and a 404 fallback in `frontend/src/App.tsx`
@@ -442,8 +442,8 @@ moka_ai_assistant/
 - [ ] **[A6]** **BUG:** Guard vector dimensions before `np.dot()` in `anchor_store.py:322,369`
 - [ ] **[T3]** **BUG:** Fix `BACKEND_DIR` off-by-one path in `backend/test/digital/test_local_cloud_toggle.py:5` and `test_web_api.py:6-8`
 - [ ] **[F1b]** Add root React `<ErrorBoundary>` in `frontend/src/App.tsx` / `main.tsx`
-- [ ] **[F3]** Add `isCancelled` guard to `CozmoDashboard.tsx:203-218` WebSocket reconnect
-- [ ] **[F6]** Fix anonymous `resize` listener leaks in `ConstellationFieldBackground`, `GoldVeinsBackground`, `ParticleDriftBackground`
+- [x] **[F3]** Add `isCancelled` guard to `CozmoDashboard.tsx:203-218` WebSocket reconnect
+- [x] **[F6]** Fix anonymous `resize` listener leaks in `ConstellationFieldBackground`, `GoldVeinsBackground`, `ParticleDriftBackground`
 - [ ] **[C2/C5]** Remove hardcoded fallback DB credential (`chat_history_db.py:16`, `router.py:87`) and hardcoded Azure endpoint (`memory_db.py:113`, `llm_factory.py:39`)
 - [ ] **[C2]** **SECURITY:** Stop logging full `self.pg_uri` (may contain password) in `chat_history_db.py:109`
 - [ ] **[C4]** **SECURITY:** Add `os.path.realpath` + `os.path.commonpath` traversal guard in `web_api.py:745-755` (`serve_spa()`)

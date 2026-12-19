@@ -114,11 +114,14 @@ export async function fetchChatHistoryFromApi(token?: string): Promise<ChatSessi
  */
 export async function saveChatSessionToApi(session: ChatSession, token?: string): Promise<void> {
   try {
-    await fetch(`${getApiBaseUrl()}/api/history`, {
+    const res = await fetch(`${getApiBaseUrl()}/api/history`, {
       method: 'POST',
       headers: getHeaders(token),
       body: JSON.stringify(session),
     });
+    if (!res.ok) {
+      console.warn(`[ChatHistory] Failed to sync session (HTTP ${res.status})`);
+    }
   } catch (err) {
     console.warn('[ChatHistory] Failed to sync session to backend DB:', err);
   }
@@ -129,11 +132,14 @@ export async function saveChatSessionToApi(session: ChatSession, token?: string)
  */
 export async function renameChatSessionInApi(sessionId: string, newTitle: string, token?: string): Promise<void> {
   try {
-    await fetch(`${getApiBaseUrl()}/api/history/${sessionId}`, {
+    const res = await fetch(`${getApiBaseUrl()}/api/history/${sessionId}`, {
       method: 'PATCH',
       headers: getHeaders(token),
       body: JSON.stringify({ title: newTitle }),
     });
+    if (!res.ok) {
+      console.warn(`[ChatHistory] Failed to rename session (HTTP ${res.status})`);
+    }
   } catch (err) {
     console.warn('[ChatHistory] Failed to rename session in backend DB:', err);
   }
@@ -144,10 +150,13 @@ export async function renameChatSessionInApi(sessionId: string, newTitle: string
  */
 export async function deleteChatSessionInApi(sessionId: string, token?: string): Promise<void> {
   try {
-    await fetch(`${getApiBaseUrl()}/api/history/${sessionId}`, {
+    const res = await fetch(`${getApiBaseUrl()}/api/history/${sessionId}`, {
       method: 'DELETE',
       headers: getHeaders(token),
     });
+    if (!res.ok) {
+      console.warn(`[ChatHistory] Failed to delete session (HTTP ${res.status})`);
+    }
   } catch (err) {
     console.warn('[ChatHistory] Failed to delete session from backend DB:', err);
   }
@@ -158,10 +167,13 @@ export async function deleteChatSessionInApi(sessionId: string, token?: string):
  */
 export async function clearAllChatSessionsInApi(token?: string): Promise<void> {
   try {
-    await fetch(`${getApiBaseUrl()}/api/history`, {
+    const res = await fetch(`${getApiBaseUrl()}/api/history`, {
       method: 'DELETE',
       headers: getHeaders(token),
     });
+    if (!res.ok) {
+      console.warn(`[ChatHistory] Failed to clear history (HTTP ${res.status})`);
+    }
   } catch (err) {
     console.warn('[ChatHistory] Failed to clear history from backend DB:', err);
   }
@@ -206,8 +218,8 @@ export function isBrowserReload(): boolean {
       return (navEntries[0] as PerformanceNavigationTiming).type === 'reload';
     }
     // Fallback for older browsers
-    // @ts-ignore
-    return window.performance?.navigation?.type === 1;
+    const legacyNav = (window.performance as { navigation?: { type?: number } } | undefined)?.navigation;
+    return legacyNav?.type === 1;
   } catch {
     return false;
   }

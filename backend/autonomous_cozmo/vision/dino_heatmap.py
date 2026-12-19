@@ -873,10 +873,7 @@ def render_cozmo_frame_heatmap(
 
             if isinstance(res, tuple):
                 novelty = float(res[0])
-                if len(res) > 1 and isinstance(res[1], str):
-                    classification = res[1]
-                else:
-                    classification = "NOVEL" if novelty > 0.6 else ("FAMILIAR" if novelty < 0.35 else "PARTIAL")
+                classification = "NOVEL" if novelty > 0.6 else ("FAMILIAR" if novelty < 0.35 else "PARTIAL")
 
 
         if hasattr(remind_engine, "memory_bank"):
