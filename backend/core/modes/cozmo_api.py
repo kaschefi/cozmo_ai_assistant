@@ -16,7 +16,7 @@ import math
 import asyncio
 import json
 from typing import Optional, Dict, Any, List, Tuple
-from fastapi import APIRouter, WebSocket, WebSocketDisconnect, HTTPException, Body, Request
+from fastapi import APIRouter, WebSocket, WebSocketDisconnect, HTTPException, Body, Request, Depends, status
 from fastapi.responses import StreamingResponse, JSONResponse
 from pydantic import BaseModel
 import numpy as np
@@ -48,8 +48,152 @@ from autonomous_cozmo.motion import (
     visual_servoing_controller,
 )
 
+# Helper: Shared auth check for Cozmo REST, MJPEG stream, and WebSocket endpoints
+def _get_client_ip_from_headers(client_host: str, headers: Any) -> str:
+    trust_proxy = os.getenv("TRUST_PROXY_HEADERS", "false").lower() in ("true", "1")
+    if trust_proxy:
+        forwarded = headers.get("x-forwarded-for") or headers.get("X-Forwarded-For")
+        if forwarded:
+            return forwarded.split(",")[0].strip()
+    return client_host or ""
+
+
+def _is_local_ip(client_ip: str) -> bool:
+    if client_ip in ("127.0.0.1", "::1", "localhost", "testclient"):
+        return True
+    allow_docker_bypass = os.getenv("ALLOW_LOCAL_DOCKER_BYPASS", "false").lower() in ("true", "1")
+    if allow_docker_bypass and (client_ip.startswith("172.") or client_ip.startswith("192.168.") or client_ip == "10.0.2.2"):
+        return True
+    return False
+
+
+async def verify_cozmo_token(request: Request):
+    """Validates X-Moka-Token header or ?token= query param (localhost bypassed)."""
+    client_host = request.client.host if request.client else ""
+    if _is_local_ip(_get_client_ip_from_headers(client_host, request.headers)):
+        return True
+    expected = os.getenv("MOKA_ADMIN_TOKEN")
+    if not expected:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Forbidden: MoKa Admin Token is unconfigured."
+        )
+    provided = request.headers.get("X-Moka-Token") or request.query_params.get("token")
+    if not provided or provided != expected:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Forbidden: Invalid or missing X-Moka-Token."
+        )
+    return True
+
+
+async def verify_cozmo_ws_token(websocket: WebSocket) -> bool:
+    """Validates WS token via X-Moka-Token header or ?token= query param (localhost bypassed)."""
+    client_host = websocket.client.host if websocket.client else ""
+    if _is_local_ip(_get_client_ip_from_headers(client_host, websocket.headers)):
+        return True
+    expected = os.getenv("MOKA_ADMIN_TOKEN")
+    if not expected:
+        return False
+    provided = websocket.headers.get("X-Moka-Token") or websocket.query_params.get("token")
+    return bool(provided and provided == expected)
+
+
+# Shared hardware command helpers (used by BOTH REST and WebSocket endpoints)
+def _ensure_camera_handler(cli: Any):
+    """Attaches PyCozmo camera frame handler once and enables color stream."""
+    if not cli or getattr(cli, "_cam_stream_enabled", False):
+        return
+    try:
+        import pycozmo as _pycozmo
+
+        def _on_camera_frame(client, image):
+            client.latest_image = image
+            client._latest_image = image
+            cozmo_manager.latest_image = image
+
+        cli.add_handler(_pycozmo.event.EvtNewRawCameraImage, _on_camera_frame)
+        cli.enable_camera(enable=True, color=True)
+        cli._cam_stream_enabled = True
+        print("[OK] [Cozmo Camera] EvtNewRawCameraImage attached & color stream enabled.")
+    except Exception as e:
+        print(f"[Cozmo Camera] Notice registering cam stream: {e}")
+
+
+def _apply_tilt_head(angle_deg: float) -> float:
+    clamped = max(-25.0, min(44.0, float(angle_deg)))
+    cozmo_web_state.head_pitch_deg = clamped
+    cli = cozmo_manager.get_robot()
+    if cli and cozmo_manager.is_connected:
+        try:
+            cli.set_head_angle(math.radians(clamped))
+        except Exception:
+            pass
+    return clamped
+
+
+def _apply_lift_height(height_mm: float) -> float:
+    clamped = max(32.0, min(92.0, float(height_mm)))
+    cozmo_web_state.lift_height_mm = clamped
+    cli = cozmo_manager.get_robot()
+    if cli and cozmo_manager.is_connected:
+        try:
+            cli.set_lift_height(clamped)
+        except Exception:
+            pass
+    return clamped
+
+
+def _apply_headlight(enabled: Optional[bool] = None) -> bool:
+    cozmo_web_state.headlight_on = bool(enabled) if enabled is not None else not cozmo_web_state.headlight_on
+    cli = cozmo_manager.get_robot()
+    if cli and cozmo_manager.is_connected and hasattr(cli, "set_head_light"):
+        try:
+            cli.set_head_light(cozmo_web_state.headlight_on)
+        except Exception:
+            pass
+    return cozmo_web_state.headlight_on
+
+
+def _apply_stop():
+    if cozmo_web_state.simulation_active and cozmo_web_state.simulation_task:
+        cozmo_web_state.simulation_active = False
+        cozmo_web_state.simulation_task.cancel()
+        cozmo_web_state.simulation_task = None
+    cozmo_manager.set_docking_mode(False)
+    cli = cozmo_manager.get_robot()
+    if cli and cozmo_manager.is_connected:
+        try:
+            cli.stop_all_motors()
+        except Exception:
+            pass
+    cozmo_web_state.current_action = "STOPPED"
+
+
+def _apply_reset_simulation():
+    if cozmo_web_state.simulation_task:
+        cozmo_web_state.simulation_active = False
+        cozmo_web_state.simulation_task.cancel()
+        cozmo_web_state.simulation_task = None
+
+    cozmo_web_state.simulation_active = False
+    cozmo_web_state.simulation_stage = "IDLE"
+    cozmo_web_state.active_state = "IDLE"
+    cozmo_web_state.current_action = "STANDBY"
+    cozmo_web_state.latest_robot_pose = (0.0, 0.0, 0.0)
+    cozmo_web_state.head_pitch_deg = 15.0
+    cozmo_web_state.lift_height_mm = 32.0
+    cozmo_web_state.planned_path = []
+    cozmo_web_state.path_info = {}
+    pose_tracker.reset_pose(0.0, 0.0, 0.0)
+
+
 # API Routers
-cozmo_router = APIRouter(prefix="/api/cozmo", tags=["Cozmo Autonomous"])
+cozmo_router = APIRouter(
+    prefix="/api/cozmo",
+    tags=["Cozmo Autonomous"],
+    dependencies=[Depends(verify_cozmo_token)],
+)
 cozmo_ws_router = APIRouter(prefix="/ws/cozmo", tags=["Cozmo Telemetry WS"])
 
 # Shared Cozmo Runtime State for Web Streaming
@@ -165,25 +309,30 @@ async def connect_cozmo(request: Request = None):
     cozmo_manager.start()
 
     session_id = "web_session"
+    start_voice = True
     if request:
         try:
             body = await request.json()
-            if isinstance(body, dict) and "session_id" in body and body["session_id"]:
-                session_id = body["session_id"]
+            if isinstance(body, dict):
+                if body.get("session_id"):
+                    session_id = body["session_id"]
+                if "start_voice" in body:
+                    start_voice = bool(body["start_voice"])
         except Exception:
             pass
         if session_id == "web_session" and request.query_params.get("session_id"):
             session_id = request.query_params.get("session_id")
 
-    # Start voice listener on PC microphone
-    asyncio.create_task(voice_bridge.start(session_id))
+    # Start voice listener on PC microphone when requested (e.g. from Chat page)
+    if start_voice:
+        asyncio.create_task(voice_bridge.start(session_id))
 
     # Broadcast initial state to subscribers
     asyncio.create_task(voice_bridge.broadcast({
         "type": "cozmo_voice_status",
         "is_connected": cozmo_manager.is_connected,
         "is_connecting": True,
-        "is_listening": True,
+        "is_listening": start_voice,
         "state": "CONNECTING",
         "error": None,
         "session_id": session_id
@@ -257,19 +406,7 @@ async def execute_cozmo_command(req: CozmoCommandRequest):
         if src in ("cozmo", "webcam"):
             cozmo_web_state.camera_source = src
             if src == "cozmo" and cli and cozmo_manager.is_connected:
-                try:
-                    import pycozmo
-
-                    def _on_camera_frame(client, image):
-                        client.latest_image = image
-                        client._latest_image = image
-                        cozmo_manager.latest_image = image
-
-                    cli.add_handler(pycozmo.event.EvtNewRawCameraImage, _on_camera_frame)
-                    cli.enable_camera(enable=True, color=True)
-                    cli._cam_stream_enabled = True
-                except Exception:
-                    pass
+                _ensure_camera_handler(cli)
             return {"status": "success", "camera_source": cozmo_web_state.camera_source}
         raise HTTPException(status_code=400, detail="Camera source must be 'cozmo' or 'webcam'.")
 
@@ -314,46 +451,21 @@ async def execute_cozmo_command(req: CozmoCommandRequest):
         return {"status": "success", "action": "drive", "pose": cozmo_web_state.latest_robot_pose}
 
     elif action == "stop":
-        if cozmo_web_state.simulation_active and cozmo_web_state.simulation_task:
-            cozmo_web_state.simulation_active = False
-            cozmo_web_state.simulation_task.cancel()
-            cozmo_web_state.simulation_task = None
-        cozmo_manager.set_docking_mode(False)
-        if cli and cozmo_manager.is_connected:
-            try:
-                cli.stop_all_motors()
-            except Exception:
-                pass
-        cozmo_web_state.current_action = "STOPPED"
+        _apply_stop()
         return {"status": "success", "action": "stop"}
 
     elif action == "tilt_head":
         if req.angle_deg is not None:
-            cozmo_web_state.head_pitch_deg = max(-25.0, min(44.0, req.angle_deg))
-            if cli and cozmo_manager.is_connected:
-                try:
-                    cli.set_head_angle(math.radians(cozmo_web_state.head_pitch_deg))
-                except Exception:
-                    pass
+            _apply_tilt_head(req.angle_deg)
         return {"status": "success", "head_pitch_deg": cozmo_web_state.head_pitch_deg}
 
     elif action == "lift":
         if req.height_mm is not None:
-            cozmo_web_state.lift_height_mm = max(32.0, min(92.0, req.height_mm))
-            if cli and cozmo_manager.is_connected:
-                try:
-                    cli.set_lift_height(cozmo_web_state.lift_height_mm)
-                except Exception:
-                    pass
+            _apply_lift_height(req.height_mm)
         return {"status": "success", "lift_height_mm": cozmo_web_state.lift_height_mm}
 
     elif action == "headlight":
-        cozmo_web_state.headlight_on = req.enabled if req.enabled is not None else not cozmo_web_state.headlight_on
-        if cli and cozmo_manager.is_connected and hasattr(cli, "set_head_light"):
-            try:
-                cli.set_head_light(cozmo_web_state.headlight_on)
-            except Exception:
-                pass
+        _apply_headlight(req.enabled)
         return {"status": "success", "headlight_on": cozmo_web_state.headlight_on}
 
     elif action == "brightness":
@@ -488,6 +600,15 @@ async def unlock_anchor(label: str):
     """Unlocks an anchor allowing vision updates."""
     success = visual_anchor_store.unlock_anchor(label)
     return {"status": "success" if success else "error", "label": label, "is_locked": False}
+
+
+@cozmo_router.delete("/anchors/{label}")
+async def delete_anchor(label: str):
+    """Deletes a persistently stored visual anchor by label."""
+    deleted = visual_anchor_store.delete_anchor(label)
+    if not deleted:
+        raise HTTPException(status_code=404, detail=f"Anchor '{label}' not found.")
+    return {"status": "success", "message": f"Deleted anchor '{label}'.", "label": label}
 
 
 class BlockItem(BaseModel):
@@ -904,20 +1025,7 @@ async def start_docking_simulation(req: Optional[SimulationDockRequest] = None):
 @cozmo_router.post("/simulation/reset")
 async def reset_simulation():
     """Resets Cozmo pose to default starting location (0, 0, 0) and clears simulation."""
-    if cozmo_web_state.simulation_task:
-        cozmo_web_state.simulation_active = False
-        cozmo_web_state.simulation_task.cancel()
-        cozmo_web_state.simulation_task = None
-
-    cozmo_web_state.simulation_active = False
-    cozmo_web_state.simulation_stage = "IDLE"
-    cozmo_web_state.active_state = "IDLE"
-    cozmo_web_state.current_action = "STANDBY"
-    cozmo_web_state.latest_robot_pose = (0.0, 0.0, 0.0)
-    cozmo_web_state.planned_path = []
-    cozmo_web_state.path_info = {}
-    pose_tracker.reset_pose(0.0, 0.0, 0.0)
-
+    _apply_reset_simulation()
     return {"status": "success", "message": "Simulation reset. Cozmo pose at origin (0, 0, 0°)."}
 
 
@@ -1059,18 +1167,37 @@ class AsyncVisionEngine:
 async_vision_engine = AsyncVisionEngine()
 
 
-def generate_mjpeg_stream(source: Optional[str] = None):
-    """Ultra-fast zero-latency real-time 30+ FPS MJPEG stream generator with exact DINO dual view."""
-    webcam_cap = None
-    last_frame_time = time.time()
+class MJPEGBroadcaster:
+    """
+    Single-producer MJPEG frame broadcaster shared across all HTTP viewers.
+    Prevents multiple browser tabs from contending over cv2.VideoCapture(0) or
+    running duplicate 30 FPS encode loops.
+    """
+    def __init__(self):
+        import threading
+        self._threading = threading
+        self._lock = threading.Lock()
+        self._cond = threading.Condition(self._lock)
+        self._latest_frames: Dict[str, Tuple[int, bytes]] = {}
+        self._viewer_counts: Dict[str, int] = {}
+        self._worker: Optional[threading.Thread] = None
+        self._running = False
 
-    while True:
-        target_source = (source or cozmo_web_state.camera_source).lower().strip()
+    def _encode_chunk(self, frame_bgr: np.ndarray, quality: int = 70) -> Optional[bytes]:
+        ret, jpeg = cv2.imencode(".jpg", frame_bgr, [int(cv2.IMWRITE_JPEG_QUALITY), quality])
+        if not ret:
+            return None
+        return (
+            b"--frame\r\n"
+            b"Content-Type: image/jpeg\r\n\r\n" + jpeg.tobytes() + b"\r\n"
+        )
+
+    def render_single_frame(self, target_source: str, webcam_cap: Any = None) -> Tuple[Optional[bytes], Any]:
+        """Renders one MJPEG frame chunk for the requested source and returns (chunk, webcam_cap)."""
         cli = cozmo_manager.get_robot()
         raw_frame = None
 
         if target_source == "cozmo":
-            # If webcam was open from previous selection, release it
             if webcam_cap is not None:
                 try:
                     webcam_cap.release()
@@ -1078,39 +1205,13 @@ def generate_mjpeg_stream(source: Optional[str] = None):
                     pass
                 webcam_cap = None
 
-            # Strictly Cozmo - DO NOT fall back to webcam
             if not (cli and cozmo_manager.is_connected):
                 cozmo_web_state.latest_detections = []
                 async_vision_engine.clear_selection()
-
-                # Clean solid obsidian frame matching #030407 (BGR: 7, 4, 3)
                 offline_frame = np.full((240, 480, 3), (7, 4, 3), dtype=np.uint8)
+                return self._encode_chunk(offline_frame, quality=65), None
 
-                ret, jpeg = cv2.imencode(".jpg", offline_frame, [int(cv2.IMWRITE_JPEG_QUALITY), 65])
-                if ret:
-                    yield (b"--frame\r\n"
-                           b"Content-Type: image/jpeg\r\n\r\n" + jpeg.tobytes() + b"\r\n")
-                time.sleep(0.15)
-                continue
-
-            # Connected to Cozmo: Ensure camera event handler is attached & camera streaming is enabled
-            if cli and not getattr(cli, "_cam_stream_enabled", False):
-                try:
-                    import pycozmo
-
-                    def _on_camera_frame(client, image):
-                        client.latest_image = image
-                        client._latest_image = image
-                        cozmo_manager.latest_image = image
-
-                    cli.add_handler(pycozmo.event.EvtNewRawCameraImage, _on_camera_frame)
-                    cli.enable_camera(enable=True, color=True)
-                    cli._cam_stream_enabled = True
-                    print("[OK] [Cozmo Camera] EvtNewRawCameraImage attached & color stream enabled.")
-                except Exception as e:
-                    print(f"[Cozmo Camera] Notice registering cam stream: {e}")
-
-            # Retrieve frame from any available source on cli or manager
+            _ensure_camera_handler(cli)
             raw_img = (
                 getattr(cli, "latest_image", None)
                 or getattr(cli, "_latest_image", None)
@@ -1118,10 +1219,7 @@ def generate_mjpeg_stream(source: Optional[str] = None):
             )
             if raw_img is not None:
                 try:
-                    if hasattr(raw_img, "convert"):
-                        rgb_np = np.array(raw_img.convert("RGB"))
-                    else:
-                        rgb_np = np.array(raw_img)
+                    rgb_np = np.array(raw_img.convert("RGB")) if hasattr(raw_img, "convert") else np.array(raw_img)
                     raw_frame = cv2.cvtColor(rgb_np, cv2.COLOR_RGB2BGR)
                 except Exception as e:
                     print(f"[Cozmo Camera] Error converting frame: {e}")
@@ -1131,15 +1229,8 @@ def generate_mjpeg_stream(source: Optional[str] = None):
                 waiting_frame = np.full((240, 480, 3), (7, 4, 3), dtype=np.uint8)
                 cv2.putText(waiting_frame, "COZMO CAM CONNECTED", (135, 110), cv2.FONT_HERSHEY_SIMPLEX, 0.52, (220, 200, 60), 1, cv2.LINE_AA)
                 cv2.putText(waiting_frame, "Awaiting first camera frame...", (130, 138), cv2.FONT_HERSHEY_SIMPLEX, 0.38, (150, 160, 175), 1, cv2.LINE_AA)
-                ret, jpeg = cv2.imencode(".jpg", waiting_frame, [int(cv2.IMWRITE_JPEG_QUALITY), 65])
-                if ret:
-                    yield (b"--frame\r\n"
-                           b"Content-Type: image/jpeg\r\n\r\n" + jpeg.tobytes() + b"\r\n")
-                time.sleep(0.08)
-                continue
-
+                return self._encode_chunk(waiting_frame, quality=65), None
         else:
-            # Webcam Mode
             if not cozmo_web_state.webcam_enabled:
                 if webcam_cap is not None:
                     try:
@@ -1149,16 +1240,8 @@ def generate_mjpeg_stream(source: Optional[str] = None):
                     webcam_cap = None
                 async_vision_engine.clear_frame()
                 cozmo_web_state.latest_detections = []
-
-                # Clean solid obsidian frame matching #030407 (BGR: 7, 4, 3)
                 off_frame = np.full((240, 480, 3), (7, 4, 3), dtype=np.uint8)
-
-                ret, jpeg = cv2.imencode(".jpg", off_frame, [int(cv2.IMWRITE_JPEG_QUALITY), 65])
-                if ret:
-                    yield (b"--frame\r\n"
-                           b"Content-Type: image/jpeg\r\n\r\n" + jpeg.tobytes() + b"\r\n")
-                time.sleep(0.15)
-                continue
+                return self._encode_chunk(off_frame, quality=65), None
 
             if webcam_cap is None or not webcam_cap.isOpened():
                 webcam_cap = cv2.VideoCapture(0)
@@ -1175,25 +1258,16 @@ def generate_mjpeg_stream(source: Optional[str] = None):
             if raw_frame is None:
                 no_webcam = np.zeros((240, 480, 3), dtype=np.uint8)
                 cv2.putText(no_webcam, "WEBCAM NOT DETECTED", (120, 120), cv2.FONT_HERSHEY_SIMPLEX, 0.55, (0, 100, 255), 1)
-                ret, jpeg = cv2.imencode(".jpg", no_webcam, [int(cv2.IMWRITE_JPEG_QUALITY), 65])
-                if ret:
-                    yield (b"--frame\r\n"
-                           b"Content-Type: image/jpeg\r\n\r\n" + jpeg.tobytes() + b"\r\n")
-                time.sleep(0.15)
-                continue
+                return self._encode_chunk(no_webcam, quality=65), webcam_cap
 
-        # 1. Hardware sensor enhancements
         enhancement_params = cozmo_web_state.get_enhancement_params()
         calibrated_bgr = enhance_cozmo_frame(raw_frame, params=enhancement_params)
-
-        # 2. Submit frame to background asynchronous DINO detector
         async_vision_engine.update_frame(
             frame_bgr=calibrated_bgr,
             robot_pose=cozmo_web_state.latest_robot_pose,
             head_pitch_deg=cozmo_web_state.head_pitch_deg,
         )
 
-        # 3. High-Speed Exact Dual-View Composite HUD Render (< 1ms)
         comp_bgr = dino_heatmap_visualizer.render_composite(
             frame_bgr=calibrated_bgr,
             patch_color_rgb=cozmo_web_state.latest_patch_color_rgb,
@@ -1214,27 +1288,97 @@ def generate_mjpeg_stream(source: Optional[str] = None):
             selection_mask=cozmo_web_state.active_selection_mask,
         )
 
-        disp_h, disp_w = comp_bgr.shape[:2]
-
-        # Top Hardware Source Badge (top right)
+        _, disp_w = comp_bgr.shape[:2]
         source_badge = "COZMO CAMERA" if target_source == "cozmo" else "PC WEBCAM"
         badge_color = (0, 200, 255) if target_source == "cozmo" else (255, 180, 0)
         src_str = f"SRC: {source_badge} (30 FPS)"
         cv2.rectangle(comp_bgr, (disp_w - 250, 3), (disp_w - 10, 24), (20, 20, 20), -1)
         cv2.putText(comp_bgr, src_str, (disp_w - 242, 18), cv2.FONT_HERSHEY_SIMPLEX, 0.38, badge_color, 1, cv2.LINE_AA)
 
-        # 4. Ultra-Fast JPEG Encode
-        ret, jpeg = cv2.imencode(".jpg", comp_bgr, [int(cv2.IMWRITE_JPEG_QUALITY), 70])
-        if ret:
-            yield (b"--frame\r\n"
-                   b"Content-Type: image/jpeg\r\n\r\n" + jpeg.tobytes() + b"\r\n")
+        return self._encode_chunk(comp_bgr, quality=70), webcam_cap
 
-        # 5. Dynamic frame pacing for locked 30 FPS zero-lag stream
-        now = time.time()
-        elapsed = now - last_frame_time
-        last_frame_time = now
-        sleep_dur = max(0.002, 0.033 - elapsed)
-        time.sleep(sleep_dur)
+    def _run_loop(self):
+        webcam_cap = None
+        last_frame_time = time.time()
+        try:
+            while True:
+                with self._cond:
+                    active_sources = [s for s, c in self._viewer_counts.items() if c > 0]
+                    if not active_sources:
+                        self._running = False
+                        break
+
+                if "webcam" not in active_sources and webcam_cap is not None:
+                    try:
+                        webcam_cap.release()
+                    except Exception:
+                        pass
+                    webcam_cap = None
+
+                for src in active_sources:
+                    chunk, webcam_cap = self.render_single_frame(src, webcam_cap=webcam_cap)
+                    if chunk is not None:
+                        with self._cond:
+                            seq = self._latest_frames.get(src, (0, b""))[0] + 1
+                            self._latest_frames[src] = (seq, chunk)
+                            self._cond.notify_all()
+
+                now = time.time()
+                elapsed = now - last_frame_time
+                last_frame_time = now
+                time.sleep(max(0.005, 0.033 - elapsed))
+        finally:
+            if webcam_cap is not None:
+                try:
+                    webcam_cap.release()
+                except Exception:
+                    pass
+            with self._cond:
+                self._running = False
+
+    def subscribe(self, source: Optional[str] = None):
+        """Yields latest MJPEG frames from the shared producer for a single viewer."""
+        resolved_source = (source or cozmo_web_state.camera_source).lower().strip()
+
+        # Yield an immediate initial frame so synchronous next(gen) callers don't spin up a stray worker
+        initial_chunk, _ = self.render_single_frame(resolved_source, webcam_cap=None) if resolved_source == "cozmo" else (None, None)
+        if initial_chunk is not None:
+            yield initial_chunk
+
+        with self._cond:
+            self._viewer_counts[resolved_source] = self._viewer_counts.get(resolved_source, 0) + 1
+            last_seq = self._latest_frames.get(resolved_source, (0, b""))[0]
+            if not self._running:
+                self._running = True
+                self._worker = self._threading.Thread(target=self._run_loop, daemon=True)
+                self._worker.start()
+
+        try:
+            while True:
+                with self._cond:
+                    self._cond.wait_for(
+                        lambda: self._latest_frames.get(resolved_source, (0, b""))[0] != last_seq,
+                        timeout=0.5,
+                    )
+                    seq, chunk = self._latest_frames.get(resolved_source, (last_seq, b""))
+                    if seq == last_seq or not chunk:
+                        continue
+                    last_seq = seq
+                yield chunk
+        finally:
+            with self._cond:
+                new_count = max(0, self._viewer_counts.get(resolved_source, 1) - 1)
+                self._viewer_counts[resolved_source] = new_count
+                if new_count == 0:
+                    self._cond.notify_all()
+
+
+mjpeg_broadcaster = MJPEGBroadcaster()
+
+
+def generate_mjpeg_stream(source: Optional[str] = None):
+    """Real-time MJPEG stream generator backed by the shared MJPEGBroadcaster."""
+    yield from mjpeg_broadcaster.subscribe(source=source)
 
 
 @cozmo_router.get("/video_feed")
@@ -1249,6 +1393,9 @@ async def get_cozmo_video_feed(source: Optional[str] = None):
 @cozmo_ws_router.websocket("/telemetry")
 async def cozmo_telemetry_websocket(websocket: WebSocket):
     """Streams 20Hz JSON telemetry and handles bidirectional real-time commands."""
+    if not await verify_cozmo_ws_token(websocket):
+        await websocket.close(code=1008)
+        return
     await websocket.accept()
 
     async def receive_loop():
@@ -1269,37 +1416,63 @@ async def cozmo_telemetry_websocket(websocket: WebSocket):
                                 pass
                         update_simulated_motion(speed, steer, dt=0.05)
                     elif action == "stop":
-                        cli = cozmo_manager.get_robot()
-                        if cli and cozmo_manager.is_connected:
-                            try:
-                                cli.stop_all_motors()
-                            except Exception:
-                                pass
-                        cozmo_web_state.current_action = "STOPPED"
+                        _apply_stop()
                     elif action == "tilt_head":
                         angle = data.get("angle_deg")
                         if angle is not None:
-                            cozmo_web_state.head_pitch_deg = max(-25.0, min(44.0, float(angle)))
+                            _apply_tilt_head(angle)
+                    elif action == "lift":
+                        height = data.get("height_mm")
+                        if height is not None:
+                            _apply_lift_height(height)
                     elif action == "headlight":
-                        cozmo_web_state.headlight_on = not cozmo_web_state.headlight_on
+                        _apply_headlight(data.get("enabled"))
                     elif action == "reset_simulation":
-                        cozmo_web_state.latest_robot_pose = (0.0, 0.0, 0.0)
-                        cozmo_web_state.head_pitch_deg = 15.0
-                        cozmo_web_state.lift_height_mm = 0.0
-                        cozmo_web_state.current_action = "RESET"
-                        pose_tracker.reset_pose(0.0, 0.0, 0.0)
+                        _apply_reset_simulation()
                 except Exception:
                     pass
         except (WebSocketDisconnect, asyncio.CancelledError, RuntimeError):
             pass
 
     async def send_loop():
+        tick = 0
+        cached_anchors: List[Dict[str, Any]] = []
+        cached_obstacles: List[Dict[str, Any]] = []
         try:
             while True:
                 cli = cozmo_manager.get_robot()
                 is_conn = bool(cli and cozmo_manager.is_connected)
-                anchors = visual_anchor_store.list_anchors()
-                obstacles = visual_anchor_store.list_obstacles()
+                # Refresh slower-changing anchor/obstacle lists at ~4 Hz (every 5th 20 Hz tick)
+                # while still streaming live robot pose & detections at 20 Hz.
+                if tick % 5 == 0:
+                    anchors = visual_anchor_store.list_anchors()
+                    obstacles = visual_anchor_store.list_obstacles()
+                    cached_anchors = [
+                        {
+                            "label": a.label,
+                            "x": round(a.estimated_x, 1),
+                            "y": round(a.estimated_y, 1),
+                            "theta_deg": round(a.estimated_theta_deg, 1),
+                            "is_locked": getattr(a, "is_locked", False),
+                            "confidence_threshold": a.confidence_threshold,
+                            "is_permanent": a.is_permanent,
+                            "observation_count": a.observation_count,
+                            "last_seen_at": a.last_seen_at,
+                        }
+                        for a in anchors
+                    ]
+                    cached_obstacles = [
+                        {
+                            "id": obs.id,
+                            "x": round(obs.x, 1),
+                            "y": round(obs.y, 1),
+                            "radius": obs.radius,
+                            "confidence": obs.confidence,
+                            "last_seen": obs.last_seen,
+                        }
+                        for obs in obstacles
+                    ]
+                tick += 1
                 v_bat = getattr(cli, "battery_voltage", 4.10) if is_conn else 0.0
 
                 payload = {
@@ -1309,6 +1482,7 @@ async def cozmo_telemetry_websocket(websocket: WebSocket):
                     "robot": {
                         "is_connected": is_conn,
                         "is_connecting": cozmo_manager.is_connecting,
+                        "last_error": getattr(cozmo_manager, "last_error", None) if not is_conn else None,
                         "x": round(cozmo_web_state.latest_robot_pose[0], 1),
                         "y": round(cozmo_web_state.latest_robot_pose[1], 1),
                         "theta_deg": round(cozmo_web_state.latest_robot_pose[2], 1),
@@ -1322,31 +1496,8 @@ async def cozmo_telemetry_websocket(websocket: WebSocket):
                         "state": cozmo_web_state.active_state,
                         "action": cozmo_web_state.current_action,
                     },
-                    "anchors": [
-                        {
-                            "label": a.label,
-                            "x": round(a.estimated_x, 1),
-                            "y": round(a.estimated_y, 1),
-                            "theta_deg": round(a.estimated_theta_deg, 1),
-                            "is_locked": getattr(a, "is_locked", False),
-                            "confidence_threshold": a.confidence_threshold,
-                            "is_permanent": a.is_permanent,
-                            "observation_count": a.observation_count,
-                            "last_seen_at": a.last_seen_at,
-                        }
-                        for a in anchors
-                    ],
-                    "obstacles": [
-                        {
-                            "id": obs.id,
-                            "x": round(obs.x, 1),
-                            "y": round(obs.y, 1),
-                            "radius": obs.radius,
-                            "confidence": obs.confidence,
-                            "last_seen": obs.last_seen,
-                        }
-                        for obs in obstacles
-                    ],
+                    "anchors": cached_anchors,
+                    "obstacles": cached_obstacles,
                     "detections": [
                         {
                             "label": d.get("label"),
@@ -1375,12 +1526,21 @@ async def cozmo_telemetry_websocket(websocket: WebSocket):
     rx_task = asyncio.create_task(receive_loop())
     tx_task = asyncio.create_task(send_loop())
     try:
-        await asyncio.gather(rx_task, tx_task)
-    except Exception:
+        done, pending = await asyncio.wait(
+            {rx_task, tx_task},
+            return_when=asyncio.FIRST_COMPLETED,
+        )
+        for task in pending:
+            task.cancel()
+        if pending:
+            await asyncio.gather(*pending, return_exceptions=True)
+    except (WebSocketDisconnect, asyncio.CancelledError):
         pass
     finally:
-        rx_task.cancel()
-        tx_task.cancel()
+        for task in (rx_task, tx_task):
+            if not task.done():
+                task.cancel()
+        await asyncio.gather(rx_task, tx_task, return_exceptions=True)
 
 
 @cozmo_ws_router.websocket("/voice")
@@ -1389,6 +1549,9 @@ async def cozmo_voice_websocket(websocket: WebSocket):
     Real-time bidirectional WebSocket bridge for Chat page voice listener events,
     Cozmo connection states, and spoken transcripts.
     """
+    if not await verify_cozmo_ws_token(websocket):
+        await websocket.close(code=1008)
+        return
     await websocket.accept()
     from core.modes.voice_bridge import voice_bridge
     session_id = websocket.query_params.get("session_id", "web_session")

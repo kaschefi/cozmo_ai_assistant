@@ -449,7 +449,9 @@ export const ChatInterface: React.FC<ChatInterfaceProps> = ({ onBackToLanding })
     let isMounted = true;
     const probeCozmoStatus = async () => {
       try {
-        const res = await fetch(`${getApiBaseUrl()}/api/cozmo/status`);
+        const headers: Record<string, string> = {};
+        if (token) headers['X-Moka-Token'] = token;
+        const res = await fetch(`${getApiBaseUrl()}/api/cozmo/status`, { headers });
         if (res.ok && isMounted) {
           const data = await res.json();
           const connected = Boolean(data.is_connected);
@@ -479,7 +481,9 @@ export const ChatInterface: React.FC<ChatInterfaceProps> = ({ onBackToLanding })
 
     const pollInterval = setInterval(async () => {
       try {
-        const res = await fetch(`${getApiBaseUrl()}/api/cozmo/status`);
+        const headers: Record<string, string> = {};
+        if (token) headers['X-Moka-Token'] = token;
+        const res = await fetch(`${getApiBaseUrl()}/api/cozmo/status`, { headers });
         if (res.ok && !isCancelled) {
           const data = await res.json();
           if (!data.is_connecting) {
@@ -513,7 +517,8 @@ export const ChatInterface: React.FC<ChatInterfaceProps> = ({ onBackToLanding })
 
     const connectVoiceWs = () => {
       if (isCancelled) return;
-      const wsUrl = `${getWsBaseUrl()}/ws/cozmo/voice?session_id=${encodeURIComponent(sessionId)}`;
+      const tokenParam = token ? `&token=${encodeURIComponent(token)}` : '';
+      const wsUrl = `${getWsBaseUrl()}/ws/cozmo/voice?session_id=${encodeURIComponent(sessionId)}${tokenParam}`;
       const ws = new WebSocket(wsUrl);
       wsRef.current = ws;
 
@@ -633,7 +638,9 @@ export const ChatInterface: React.FC<ChatInterfaceProps> = ({ onBackToLanding })
         cozmoConnectTimeoutRef.current = null;
       }
       try {
-        await fetch(`${getApiBaseUrl()}/api/cozmo/disconnect`, { method: 'POST' });
+        const headers: Record<string, string> = {};
+        if (token) headers['X-Moka-Token'] = token;
+        await fetch(`${getApiBaseUrl()}/api/cozmo/disconnect`, { method: 'POST', headers });
       } catch (err) {
         console.warn("Failed to disconnect Cozmo:", err);
       }
@@ -658,9 +665,11 @@ export const ChatInterface: React.FC<ChatInterfaceProps> = ({ onBackToLanding })
       }, 16000);
 
       try {
+        const headers: Record<string, string> = { 'Content-Type': 'application/json' };
+        if (token) headers['X-Moka-Token'] = token;
         const res = await fetch(`${getApiBaseUrl()}/api/cozmo/connect`, {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
+          headers,
           body: JSON.stringify({ session_id: sessionId })
         });
         if (!res.ok) {

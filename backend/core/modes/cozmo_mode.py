@@ -1,4 +1,6 @@
+import os
 from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
 from contextlib import asynccontextmanager
 from core.hardware.connection import cozmo_manager
 from actions.physical.charger import dock_with_charger
@@ -107,6 +109,39 @@ async def lifespan(app: FastAPI):
 
 
 app = FastAPI(title="Cozmo AI Bridge", lifespan=lifespan)
+
+# CORS middleware aligned with web_api.py so the React frontend can talk to Cozmo Mode directly
+_default_origins = [
+    "http://localhost:5173",
+    "http://127.0.0.1:5173",
+    "http://localhost:8000",
+    "http://127.0.0.1:8000",
+]
+_env_origins = [o.strip() for o in os.getenv("ALLOWED_ORIGINS", "").split(",") if o.strip()]
+_allowed_origins = list(set(_default_origins + _env_origins))
+_allow_all = "*" in _allowed_origins
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["*"] if _allow_all else _allowed_origins,
+    allow_credentials=not _allow_all,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
+
+# Mount the unified Cozmo REST & WebSocket routers used by the frontend
+try:
+    from core.modes.cozmo_api import cozmo_router, cozmo_ws_router
+    app.include_router(cozmo_router)
+    app.include_router(cozmo_ws_router)
+    print("[Cozmo Mode] Mounted unified Cozmo API & WebSocket routers (/api/cozmo & /ws/cozmo).")
+except Exception as e:
+    print(f"[Cozmo Mode Warning] Could not mount Cozmo routers: {e}")
+
+
+@app.get("/health")
+@app.get("/api/health")
+async def cozmo_health():
+    return {"status": "success", "connected": True, "mode": "cozmo"}
 
 
 @app.post("/actions/dock")
