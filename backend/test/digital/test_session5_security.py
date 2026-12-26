@@ -94,16 +94,7 @@ class TestSession5SecurityAndBugs(unittest.TestCase):
 
     def test_get_client_ip_ignores_spoofed_xff_by_default(self):
         """Security: X-Forwarded-For must be ignored unless TRUST_PROXY_HEADERS=true."""
-        import importlib.util
-
-        web_api_path = os.path.join(BACKEND_DIR, "core", "modes", "web_api.py")
-        with open(web_api_path, "r", encoding="utf-8") as f:
-            src = f.read()
-        start = src.index("def get_client_ip(")
-        end = src.index("\ndef is_local_request(", start)
-        ns = {"os": os, "Request": object}
-        exec(src[start:end], ns)
-        get_client_ip = ns["get_client_ip"]
+        from core.modes.security import get_client_ip
 
         req = types.SimpleNamespace(
             headers={"X-Forwarded-For": "127.0.0.1"},
